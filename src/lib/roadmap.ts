@@ -2,7 +2,7 @@ import { Diagnosis, AnswerMap, SkillId } from "./types";
 import { DRILLS, Drill } from "./drills";
 import { SKILL_LABELS } from "./diagnoses";
 import { QUESTIONS } from "./questions";
-import { PLAN_WEEKS } from "./session-plan";
+import { DRILLS_PER_SESSION, PLAN_WEEKS } from "./session-plan";
 
 export interface Roadmap {
   goalLabel: string;
@@ -104,7 +104,7 @@ export function prescribeDrill(drill: Drill, hasPartner: boolean): Drill {
 export function generateRoadmap(diagnosis: Diagnosis, answers: AnswerMap): Roadmap {
   const hasPartner = hasDrillingPartner(answers);
   const weeklyDrills = DRILLS[diagnosis.bottleneck]
-    .slice(0, 2)
+    .slice(0, DRILLS_PER_SESSION)
     .map((d) => prescribeDrill(d, hasPartner));
 
   return {

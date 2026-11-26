@@ -54,7 +54,7 @@ export interface GuidedSessionProps {
   outline: OutlineItem[];
   /** The drills still to run today, in order. */
   drills: GuidedDrill[];
-  /** Weekly count as of page load, shown if the log write returns nothing. */
+  /** Weekly count as of page load, shown until a log returns the count after its write. */
   fallbackWeekly: WeeklyProgress;
   /** Every plan drill as the recap shows it, with today's results as of page load. */
   recap: RecapRow[];
@@ -163,14 +163,21 @@ export function GuidedSession(props: GuidedSessionProps) {
             setError(null);
             try {
               const result = await (props.log ?? logGuidedSession)(props.planId, drill.id, selected);
-              // null means the server refused the write (signed out, or not
-              // this user's plan). Nothing below may run until the write is
-              // confirmed: "logged" is only ever said about a saved number.
-              if (!result) {
-                setError("Couldn't save that. You may have been logged out. Log in and try again.");
+              // Anything but "logged" wrote nothing. Nothing below may run
+              // until the write is confirmed: "logged" is only ever said
+              // about a saved number.
+              if (result.status !== "logged") {
+                setError(
+                  result.status === "signed_out"
+                    ? "Couldn't save that. You may have been logged out. Log in and try again."
+                    : // Past the free allowance, or not this player's plan.
+                      // A placeholder for the first: batch E phase 5 shows
+                      // the subscription gate here instead of an error.
+                      "Couldn't save that."
+                );
                 return;
               }
-              setWeekly(result);
+              setWeekly(result.weekly);
               setLoggedValues((values) => ({ ...values, [drill.id]: selected }));
               setLoggedNow((ids) => [...ids, drill.id]);
               setSelected(null);

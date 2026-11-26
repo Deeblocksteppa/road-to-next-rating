@@ -27,9 +27,38 @@ import type { Drill } from "@/lib/drills";
  */
 export const SESSIONS_PER_WEEK = 2;
 
+/**
+ * How many drills a plan puts in one session (`generateRoadmap` takes this
+ * many). Also passed to `log_drill_session` as the most drills a session can
+ * need: a plan row's `drill_ids` is writable by the player's own client, and
+ * an id added there must not make a session impossible to finish and count.
+ */
+export const DRILLS_PER_SESSION = 2;
+
 /** How long a plan runs, and so how many sessions it asks for in all. */
 export const PLAN_WEEKS = 3;
 export const PLAN_SESSIONS = PLAN_WEEKS * SESSIONS_PER_WEEK;
+
+/**
+ * How many whole sessions an account gets without a subscription, counted
+ * across every plan it ever had (`profiles.sessions_completed`). The one
+ * definition: `recordDrillSession` passes it to `log_drill_session`, which is
+ * where it is enforced, and every screen or email that states the allowance
+ * reads it from here (`freeSessionsPhrase`). Never type the number by hand.
+ *
+ * Changing it: Terms §3 and §5 and the Privacy page's reminders sentence say
+ * "your first" in words on purpose. They must be re-read and the legal
+ * effective date moved (`src/lib/legal.ts`) in the same change.
+ */
+export const FREE_SESSIONS = 1;
+
+/**
+ * The allowance as the subject of a sentence: "Your first session is" or
+ * "Your first 2 sessions are". For "… free with an account." and the like.
+ */
+export function freeSessionsPhrase(n: number = FREE_SESSIONS): string {
+  return n === 1 ? "Your first session is" : `Your first ${n} sessions are`;
+}
 
 /** Whole minutes from a drill's duration string ("15 min" → 15). */
 function minutesOf(duration: string): number {

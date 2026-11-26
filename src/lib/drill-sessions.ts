@@ -41,71 +41,11 @@ export function startOfSittingUTC(now: Date = new Date()): Date {
   return new Date(Math.min(startOfTodayUTC(now).getTime(), now.getTime() - SESSION_WINDOW_MS));
 }
 
-/**
- * Insert a drill session for today, deduped per (plan, drill, UTC day).
- *
- * Shared by every logging path (plain "mark done" and guided sessions) so the
- * ownership check and the dedup rule live in exactly one place. Callers own
- * auth and cache revalidation.
- *
- * `resultValue` is the guided-session score; pass null/undefined when logging
- * without a number. When a row for today already exists, a non-null
- * `resultValue` is written onto it — a user who taps "done" and then completes
- * the guided version of the same drill should keep the number, not lose it to
- * the earlier bare row. A null `resultValue` never clears an existing score.
- *
- * Returns true when a new row was created, false when today's row already
- * existed (whether or not it was updated).
+/*
+ * Reads only. The one write to drill_sessions is `recordDrillSession` in
+ * `session-log.ts`, a server-only file: this one is reachable from client
+ * components (through `week-status.ts`), and the write needs the service role.
  */
-export async function recordDrillSession(
-  supabase: SupabaseClient,
-  userId: string,
-  planId: string,
-  drillId: string,
-  resultValue?: number | null
-): Promise<boolean> {
-  // Only the plan's owner may log against it (RLS scopes drill_sessions by
-  // user_id, but this also stops logging sessions onto someone else's plan id).
-  const { data: plan } = await supabase
-    .from("plans")
-    .select("id")
-    .eq("id", planId)
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (!plan) return false;
-
-  const { data: existing } = await supabase
-    .from("drill_sessions")
-    .select("id")
-    .eq("plan_id", planId)
-    .eq("drill_id", drillId)
-    .gte("completed_at", startOfTodayUTC().toISOString())
-    .maybeSingle();
-
-  if (existing) {
-    if (resultValue != null) {
-      const { error } = await supabase
-        .from("drill_sessions")
-        .update({ result_value: resultValue })
-        .eq("id", existing.id);
-      if (error) throw error;
-    }
-    return false;
-  }
-
-  const { error } = await supabase.from("drill_sessions").insert({
-    plan_id: planId,
-    user_id: userId,
-    drill_id: drillId,
-    result_value: resultValue ?? null,
-    // completed_at defaults to now() in the DB.
-  });
-
-  // 23505 = unique violation from the per-day index (raced double-submit) —
-  // treat as already-logged rather than an error.
-  if (error && error.code !== "23505") throw error;
-  return !error;
-}
 
 export interface DrillResult {
   /** ISO timestamp of the session. */
