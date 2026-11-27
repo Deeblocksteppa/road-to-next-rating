@@ -54,6 +54,27 @@ export async function hasCompletedRetest(supabase: SupabaseClient, userId: strin
   return (data?.length ?? 0) > 0;
 }
 
+/**
+ * Whether the account has an active subscription
+ * (`profiles.subscription_status`, written only by the server). The re-test
+ * needs one: `saveRetest` refuses without it and `/retest` redirects to the
+ * paywall. Throws on a failed read, so the page or the action errors: a
+ * guessed "no" would turn away a paying player, and a guessed "yes" in
+ * `saveRetest` would save a re-test nothing else refuses.
+ */
+export async function hasActiveSubscription(supabase: SupabaseClient, userId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("subscription_status")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.subscription_status === "active";
+}
+
+/** What `saveRetest` throws for a player without a subscription. */
+export const RETEST_NEEDS_SUBSCRIPTION = "The re-test is part of the Full program.";
+
 export async function isRetestOpen(supabase: SupabaseClient, userId: string): Promise<boolean> {
   return (await openRetestPlan(supabase, userId)) !== null;
 }

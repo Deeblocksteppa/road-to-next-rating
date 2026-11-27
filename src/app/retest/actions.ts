@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { RETEST_NEEDS_SUBSCRIPTION } from "@/lib/retest-gate";
 import { saveRetest } from "@/lib/retest-save";
 import { createClient } from "@/lib/supabase/server";
 import type { AnswerMap } from "@/lib/types";
@@ -21,7 +22,9 @@ import type { AnswerMap } from "@/lib/types";
  * the result existed only in that tab: nothing could show it again, including
  * after the player paid to see it.
  */
-export async function submitRetest(answers: AnswerMap): Promise<{ diagnosisId: string }> {
+export async function submitRetest(
+  answers: AnswerMap
+): Promise<{ diagnosisId: string } | { needsSubscription: true }> {
   const supabase = await createClient();
 
   const {
@@ -30,7 +33,18 @@ export async function submitRetest(answers: AnswerMap): Promise<{ diagnosisId: s
   if (!user) throw new Error("Not authenticated");
 
   // The gate, the saves and the one-re-test-per-plan guard (`retest-save.ts`).
-  const result = await saveRetest(supabase, user.id, answers);
+  // A player without a subscription gets an answer the page can act on
+  // (nothing was saved; the flow goes to the paywall), not a thrown error:
+  // production replaces a server action's error message with a generic one.
+  let result: { diagnosisId: string };
+  try {
+    result = await saveRetest(supabase, user.id, answers);
+  } catch (error) {
+    if (error instanceof Error && error.message === RETEST_NEEDS_SUBSCRIPTION) {
+      return { needsSubscription: true };
+    }
+    throw error;
+  }
 
   revalidatePath("/home");
   revalidatePath("/plan");

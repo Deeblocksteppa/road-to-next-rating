@@ -1,7 +1,7 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 
 import { diagnose, scoreSkills } from "@/lib/engine";
-import { openRetestPlan } from "@/lib/retest-gate";
+import { RETEST_NEEDS_SUBSCRIPTION, hasActiveSubscription, openRetestPlan } from "@/lib/retest-gate";
 import { generateRoadmap } from "@/lib/roadmap";
 import type { AnswerMap } from "@/lib/types";
 
@@ -44,6 +44,14 @@ export async function saveRetest(
     throw new Error("Your re-test isn't open yet.");
   }
   const sourcePlanId = source.id;
+
+  // The re-test, its result and the plan it builds need a subscription
+  // (PRODUCT.md). Checked here, where the rows are written: the page's
+  // redirect is for the player, this is for a direct call of the action.
+  // Nothing is written before this line.
+  if (!(await hasActiveSubscription(supabase, userId))) {
+    throw new Error(RETEST_NEEDS_SUBSCRIPTION);
+  }
 
   // 1. Run the engine on the new answers.
   const newDiagnosis = diagnose(answers);

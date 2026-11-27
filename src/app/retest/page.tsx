@@ -1,13 +1,17 @@
 import { redirect } from "next/navigation";
 
 import { RetestFlow } from "@/components/retest/RetestFlow";
-import { isRetestOpen } from "@/lib/retest-gate";
+import { hasActiveSubscription, isRetestOpen } from "@/lib/retest-gate";
 import { createClient } from "@/lib/supabase/server";
 
 /**
  * The re-test, only on or after the current plan's retest_date. Before then,
  * or with no date, there is nothing to take: back to the plan, which shows
  * when it opens.
+ *
+ * Open, and no subscription: the paywall, which returns to the plan. The
+ * re-test is part of the subscription (PRODUCT.md); `saveRetest` makes the
+ * same check where the rows are written.
  */
 export default async function RetestPage() {
   const supabase = await createClient();
@@ -21,6 +25,10 @@ export default async function RetestPage() {
 
   if (!(await isRetestOpen(supabase, user.id))) {
     redirect("/plan");
+  }
+
+  if (!(await hasActiveSubscription(supabase, user.id))) {
+    redirect("/paywall?from=/plan");
   }
 
   return <RetestFlow />;

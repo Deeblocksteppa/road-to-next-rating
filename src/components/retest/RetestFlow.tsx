@@ -25,8 +25,15 @@ export function RetestFlow() {
   async function handleComplete(answers: AnswerMap) {
     setPhase("computing");
     try {
-      const { diagnosisId } = await submitRetest(answers);
-      router.replace(retestHref(diagnosisId));
+      const result = await submitRetest(answers);
+      // The subscription ended after this page loaded (or the tab is stale):
+      // nothing was saved, and the paywall is the honest next screen, not an
+      // error with a "Try again" that would refuse again.
+      if ("needsSubscription" in result) {
+        router.replace("/paywall?from=/plan");
+        return;
+      }
+      router.replace(retestHref(result.diagnosisId));
     } catch (err) {
       console.error("Re-test failed:", err);
       setError(err instanceof Error ? err.message : "Something went wrong.");
