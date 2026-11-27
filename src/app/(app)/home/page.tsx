@@ -10,9 +10,17 @@ import { RetestOpen } from "@/components/retest/RetestOpen";
 import { SKILL_LABELS, SKILL_TITLES } from "@/lib/diagnoses";
 import { SkillTitle } from "@/components/diagnosis/SkillTitle";
 import { diagnose } from "@/lib/engine";
-import { getTodayLog, getWeeklyProgress, loggedThisUtcDay } from "@/lib/drill-sessions";
+import { monthDay } from "@/lib/date-format";
+import {
+  getScoredSessionsByDrill,
+  getSittingLog,
+  getWeeklyProgress,
+  loggedThisUtcDay,
+} from "@/lib/drill-sessions";
 import { loadPlanDrills } from "@/lib/plan-drills";
 import { getPlanTimeline } from "@/lib/plan-timeline";
+import { getSessionAccess } from "@/lib/session-gate";
+import { lastResultBefore } from "@/lib/session-recap";
 import { createClient } from "@/lib/supabase/server";
 import type { AnswerMap, SkillId } from "@/lib/types";
 import { homeCaption, weekContext } from "@/lib/week-status";
@@ -49,13 +57,37 @@ export default async function HomePage({
 
   const planDrills = plan ? await loadPlanDrills(supabase, plan) : [];
 
-  const [weekly, todayLog] = plan
-    ? await Promise.all([
-        getWeeklyProgress(supabase, plan.id, planDrills.length),
-        getTodayLog(supabase, plan.id),
-      ])
-    : [{ completed: 0, total: 0 }, []];
+  const [weekly, sitting, scored, access] = await Promise.all([
+    plan ? getWeeklyProgress(supabase, plan.id, planDrills.length) : { completed: 0, total: 0 },
+    plan ? getSittingLog(supabase, plan.id) : { log: [], startedAt: null },
+    // Only feeds the rows' "LAST" label: a failed read drops the label, it
+    // does not take Home down.
+    getScoredSessionsByDrill(
+      supabase,
+      planDrills.map((d) => d.id)
+    ).catch((error) => {
+      console.error("home: could not read drill history", error);
+      return new Map<string, { completedAt: string; resultValue: number }[]>();
+    }),
+    getSessionAccess(supabase, user.id),
+  ]);
+  const todayLog = sitting.log;
   const completedToday = new Set(todayLog.map((e) => e.drillId));
+
+  // A new drill log would be refused: no subscription, no free sessions left.
+  // Only on a known answer; if the profile couldn't be read the start button
+  // shows and the database decides.
+  const blocked = access.known && !access.canLog;
+
+  // Each drill's last number from before this sitting, so a session's results
+  // are still on Home after its day ("LAST · 7/10 · NOV 24"). The player's
+  // own logs, for every tier.
+  const sittingStart = sitting.startedAt ? new Date(sitting.startedAt) : new Date();
+  const lastByDrill: Record<string, { result: number; dateLabel: string }> = {};
+  for (const d of planDrills) {
+    const last = lastResultBefore(scored.get(d.id) ?? [], sittingStart);
+    if (last) lastByDrill[d.id] = { result: last.result, dateLabel: monthDay(new Date(last.completedAt)) };
+  }
 
   const timeline =
     plan && plan.retest_date
@@ -95,13 +127,18 @@ export default async function HomePage({
   // re-test countdown while there is a session to start; once today or the
   // week is done, the next day, next Monday, or (in the plan's final week,
   // where there is no next week of sessions) the re-test date.
-  const caption = homeCaption(
-    weekContext((plan?.retest_date as string | null) ?? null),
-    weekly,
-    { todayDone, allDone },
-    timeline?.daysUntilRetest ?? null,
-    loggedThisUtcDay(todayLog)
-  );
+  // A blocked player gets none of these: each promises a session or counts
+  // down to a re-test that needs a subscription. The gate line under the
+  // drills (`TodaySession`) says what is true instead.
+  const caption = blocked
+    ? null
+    : homeCaption(
+        weekContext((plan?.retest_date as string | null) ?? null),
+        weekly,
+        { todayDone, allDone },
+        timeline?.daysUntilRetest ?? null,
+        loggedThisUtcDay(todayLog)
+      );
 
   return (
     <main className="flex flex-1 flex-col gap-6 px-6 py-8">
@@ -158,6 +195,8 @@ export default async function HomePage({
             weekComplete={weekComplete}
             weekly={weekly}
             secondary={retestOpen}
+            blocked={blocked}
+            lastByDrill={lastByDrill}
           />
 
           {caption && (
