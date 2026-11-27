@@ -19,8 +19,8 @@ if (typeof window !== "undefined") {
  * The write is one call to the Postgres function `log_drill_session`
  * (`supabase/migrations/20261126120000_session_counter.sql`). In a single
  * transaction it checks that the plan is the player's and the drill is on it,
- * decides whether the player may save a new row (a subscription, free sessions
- * left, or a sitting already started), writes the `drill_sessions` row, and
+ * decides whether the player may save a new row (a subscription, or free
+ * sessions left; nothing else), writes the `drill_sessions` row, and
  * raises `profiles.sessions_completed` on the one insert that finishes a
  * session. Nothing else in the app writes `drill_sessions`.
  *
@@ -34,8 +34,9 @@ if (typeof window !== "undefined") {
  * The function is executable by the service role only, because the free
  * allowance and the drills in a session are passed in: `FREE_SESSIONS` and
  * `DRILLS_PER_SESSION` stay constants in TypeScript, and a function the
- * player's own client could call would let them pass any number. So `userId` must come from `supabase.auth.getUser()` on the server,
- * never from the request.
+ * player's own client could call would let them pass any number. So `userId`
+ * must come from `supabase.auth.getUser()` on the server, never from the
+ * request.
  */
 
 /** Why the function refused. Only `needs_subscription` is about paying. */

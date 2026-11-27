@@ -1,0 +1,162 @@
+-- Batch E, M2: only the server writes drill_sessions.
+--
+-- Two steps, in one transaction, in this order:
+--
+--   1. Take INSERT, UPDATE, DELETE (and TRUNCATE) on drill_sessions away from
+--      anon and authenticated. After this the only writer is
+--      log_drill_session, a security definer function the service role calls.
+--      Players still read their own rows (SELECT and its RLS policy stay).
+--   2. Reconcile: raise every counter that is behind its logs
+--      (reconcile_sessions_completed, from M1). It picks up sessions logged
+--      between M1 and the deploy by the old code, which never counted, and
+--      any row a client wrote directly while it still could.
+--
+-- One transaction, so both happen or neither does. A revoke is not seen by
+-- other sessions until the commit, so the revoke alone would not stop a row
+-- landing while step 2 reads. The transaction therefore opens by locking
+-- drill_sessions against writes (reads go on): it waits for any write already
+-- under way, and holds every new one, the function's included, until the
+-- commit. By then the revoke is in force.
+--
+-- If it stops with "deadlock detected" (a log that was mid-flight for an
+-- account whose counter is being raised), nothing has changed: run it again.
+-- Check 9 is the gate either way: if it is not 0, run this again.
+--
+-- RUN THIS ON THE DAY OF THE DEPLOY, AFTER THE NEW CODE IS LIVE, AND BEFORE
+-- ANY ANNOUNCEMENT OR REAL TRAFFIC. The code deployed before batch E writes
+-- drill_sessions with the player's own client, so running this first would
+-- break logging for everyone. The new code writes only through
+-- log_drill_session and works with or without this. Until this has run and
+-- its checks have passed, a signed-in player can still write rows through the
+-- REST API, so the free allowance is not yet enforced against a direct write.
+--
+-- Needs M1 (20261126120000). Safe to run again: a revoke of something already
+-- revoked does nothing, and the reconciliation only ever raises a count.
+--
+-- The "2" below is DRILLS_PER_SESSION (src/lib/session-plan.ts) as it stood
+-- when this was written. If that constant has changed, change it here first.
+--
+-- Before, read-only (one query per step):
+--
+--   1. M1 is in place (expect 4):
+--
+--   select count(*) from pg_proc p
+--   join pg_namespace n on n.oid = p.pronamespace
+--   where n.nspname = 'public'
+--     and p.proname in ('plan_sittings', 'count_completed_sessions',
+--                       'reconcile_sessions_completed', 'log_drill_session');
+--
+--   2. What the two roles can do to drill_sessions today (expect two rows;
+--      before the first run every column is true):
+--
+--   select r.rolname,
+--          has_table_privilege(r.rolname, 'public.drill_sessions', 'SELECT') as can_select,
+--          has_table_privilege(r.rolname, 'public.drill_sessions', 'INSERT') as can_insert,
+--          has_table_privilege(r.rolname, 'public.drill_sessions', 'UPDATE') as can_update,
+--          has_table_privilege(r.rolname, 'public.drill_sessions', 'DELETE') as can_delete
+--   from pg_roles r
+--   where r.rolname in ('anon', 'authenticated')
+--   order by r.rolname;
+--
+--   3. Table totals. Note the three numbers and compare after:
+--
+--   select (select count(*) from public.profiles)       as profiles,
+--          (select count(*) from public.plans)          as plans,
+--          (select count(*) from public.drill_sessions) as drill_sessions;
+--
+--   4. The counters the reconciliation will raise, and to what. Note the rows;
+--      no rows means it changes nothing:
+--
+--   select pr.id as user_id,
+--          pr.sessions_completed as stored,
+--          public.count_completed_sessions(pr.id, 2) as counted
+--   from public.profiles pr
+--   where pr.sessions_completed < public.count_completed_sessions(pr.id, 2)
+--   order by pr.id;
+--
+--   5. Logs dated in the future (expect no rows; only a direct write can make
+--      one, and the reconciliation counts it like any other log, so read any
+--      row before going on):
+--
+--   select id, user_id, plan_id, drill_id, completed_at
+--   from public.drill_sessions
+--   where completed_at > now()
+--   order by completed_at;
+--
+-- After:
+--
+--   6. The roles can read and nothing else (expect two rows: can_select true
+--      for authenticated; can_insert, can_update, can_delete false for both):
+--
+--   select r.rolname,
+--          has_table_privilege(r.rolname, 'public.drill_sessions', 'SELECT') as can_select,
+--          has_table_privilege(r.rolname, 'public.drill_sessions', 'INSERT') as can_insert,
+--          has_table_privilege(r.rolname, 'public.drill_sessions', 'UPDATE') as can_update,
+--          has_table_privilege(r.rolname, 'public.drill_sessions', 'DELETE') as can_delete
+--   from pg_roles r
+--   where r.rolname in ('anon', 'authenticated')
+--   order by r.rolname;
+--
+--   7. No column-level write grant is left behind (expect 0):
+--
+--   select count(*) from information_schema.column_privileges
+--   where table_schema = 'public' and table_name = 'drill_sessions'
+--     and grantee in ('anon', 'authenticated')
+--     and privilege_type in ('INSERT', 'UPDATE');
+--
+--   8. The service role can still write, and the function is still its
+--      (expect one row: true, true, true, true):
+--
+--   select has_table_privilege('service_role', 'public.drill_sessions', 'INSERT') as can_insert,
+--          has_table_privilege('service_role', 'public.drill_sessions', 'UPDATE') as can_update,
+--          has_table_privilege('service_role', 'public.drill_sessions', 'DELETE') as can_delete,
+--          has_function_privilege('service_role',
+--            'public.log_drill_session(uuid, uuid, text, integer, integer, integer)',
+--            'EXECUTE') as can_log;
+--
+--   9. No counter is behind its logs. THIS IS THE GATE: expect 0. If it is not
+--      0, run the script again and re-check before anything else:
+--
+--   select count(*) from public.profiles pr
+--   where pr.sessions_completed < public.count_completed_sessions(pr.id, 2);
+--
+--   10. Nothing else moved (expect the same three numbers as check 3):
+--
+--   select (select count(*) from public.profiles)       as profiles,
+--          (select count(*) from public.plans)          as plans,
+--          (select count(*) from public.drill_sessions) as drill_sessions;
+--
+--   11. Who is past the free allowance now: accounts without a subscription
+--       whose counter is at FREE_SESSIONS (1) or more. This replaces the plan's
+--       §11 query from here on (the counter is the record). Expect only test
+--       accounts on deploy day:
+--
+--   select pr.id as user_id, pr.email, pr.subscription_status, pr.sessions_completed
+--   from public.profiles pr
+--   where pr.subscription_status is distinct from 'active'
+--     and pr.sessions_completed >= 1
+--   order by pr.sessions_completed desc, pr.id;
+--
+-- Then, in the app, with a test account: one whole guided session (the counter
+-- goes to 1 on the second drill), and one insert sent straight to the REST API
+-- with that account's own token (expect 403, code 42501).
+
+-- The SQL Editor shows only the last statement's result, so this script's
+-- output is just the commit. Check 4 (before) shows what the reconciliation
+-- will raise, and check 9 (after) that nothing is left behind.
+
+begin;
+
+-- No write to drill_sessions, by anyone, from here to the commit. Reads go on.
+lock table public.drill_sessions in share row exclusive mode;
+
+-- 1. The player's own client can no longer write drill_sessions.
+-- (A table-level revoke also revokes any column-level grant.)
+revoke insert, update, delete, truncate
+  on public.drill_sessions
+  from anon, authenticated;
+
+-- 2. Raise every counter that is behind its logs. 2 = DRILLS_PER_SESSION.
+select public.reconcile_sessions_completed(2) as counters_raised;
+
+commit;
