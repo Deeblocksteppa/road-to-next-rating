@@ -158,7 +158,7 @@ Updated 2026-11-27 · `ux-batch-e` in progress (phases 0 and 1 built, Codex find
 - [ ] Codex re-check of `7b2dda4` (the fixes, M1 as rewritten, and M2) before M1 runs
 - [ ] Deploy day, in order: merge and deploy; owner runs M2 (`supabase/migrations/20261126130000_drill_sessions_server_writes.sql`) with its checks, check 9 at 0; the §11 query re-run and M2's check 11 read; a whole guided session on production with a test account; a direct REST insert refused. Nothing announced or posted and no real traffic before all of that passes
 - [x] Owner decided (2026-11-27): `.claude/agents/reviewer.md` and `.claude/skills/critique/SKILL.md` updated to the new model (`79a4564`)
-- [ ] Owner decides whether `CLAUDE.md` rule 9's first sentence should say "saving a new drill log" (it says "a new session", which doesn't quite cover a lapsed subscriber's second drill)
+- [x] `CLAUDE.md` rule 9 reworded at the owner's request (2026-11-27): the paywall blocks saving a new drill log when the account has no active subscription and no free sessions left, and taking a re-test. It now covers a lapsed subscriber's second drill
 - [ ] Phases 3 to 12 (`audit/batch-e-plan.md` §10; phase 2's migration, M2, is written). Phase 4 must move the screens to the anchored sitting, and the blocked screen must work mid-session (a lapsed subscriber's second drill is refused)
 - [ ] Backlog (as on `main`): one row per drill per UTC day means a session whose second drill lands after midnight UTC uses that day's row, so a second session later that UTC day can update it but can't count
 
