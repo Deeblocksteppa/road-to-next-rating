@@ -25,11 +25,8 @@ if (typeof window !== "undefined") {
  * session. Nothing else in the app writes `drill_sessions`.
  *
  * Its idea of "the current sitting" is `countSessions`'s (`session-plan.ts`):
- * the plan's latest group of logs, anchored on the group's first log. That is
- * stricter than `startOfSittingUTC`'s sliding window, which the screens still
- * use for "done today": a few hours after a finished session the window can
- * show one of its drills as not done, and the function will treat a log then
- * as the start of a new sitting.
+ * the plan's latest group of logs, anchored on the group's first log. The
+ * screens read the same sitting (`getSittingLog`, `drill-sessions.ts`).
  *
  * The function is executable by the service role only, because the free
  * allowance and the drills in a session are passed in: `FREE_SESSIONS` and
@@ -62,7 +59,12 @@ export type DrillLogOutcome =
  * about a saved number; every other status wrote nothing.
  */
 export type LogGuidedResult =
-  | { status: "logged"; weekly: WeeklyProgress }
+  | {
+      status: "logged";
+      weekly: WeeklyProgress;
+      /** The account's counter after the write (`profiles.sessions_completed`). */
+      sessionsCompleted: number;
+    }
   | { status: "signed_out" }
   /** Past the free allowance with no subscription. The gate screen is built on this. */
   | { status: "needs_subscription" }

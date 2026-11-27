@@ -2,8 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
   SESSIONS_PER_WEEK,
-  SESSION_WINDOW_MS,
   countSessions,
+  doneForNow,
   type LoggedDrill,
 } from "@/lib/session-plan";
 
@@ -30,15 +30,6 @@ export function startOfTodayUTC(now: Date = new Date()): Date {
   return new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
   );
-}
-
-/**
- * Where the current sitting's window opens: midnight UTC today, or
- * `SESSION_WINDOW_MS` back, whichever is earlier. A log at or after this is
- * part of today's session; anything before it is a previous one.
- */
-export function startOfSittingUTC(now: Date = new Date()): Date {
-  return new Date(Math.min(startOfTodayUTC(now).getTime(), now.getTime() - SESSION_WINDOW_MS));
 }
 
 /*
@@ -128,8 +119,8 @@ function toLogged(rows: Record<string, unknown>[] | null): LoggedDrill[] {
 
 /**
  * This week's completed sessions for a plan. A session is every drill on the
- * plan logged on the same UTC day, so `drillsPerSession` is the plan's drill
- * count. Drives the "X/2 sessions" indicator on Home, Plan and the guided
+ * plan logged in one sitting (`countSessions`), so `drillsPerSession` is the
+ * plan's drill count. Drives the "X/2 sessions" indicator on Home, Plan and the guided
  * flow's confirmation — all three read this one function.
  */
 export async function getWeeklyProgress(
@@ -169,27 +160,6 @@ export async function getPlanSessions(
   return countSessions(toLogged(data), drillsPerSession);
 }
 
-/**
- * Drill ids already logged in the current sitting — what Home, Plan and the
- * guided flow treat as "done today". That is today in UTC, stretched back by
- * `SESSION_WINDOW_MS` so a session that straddles midnight UTC (8pm Eastern)
- * does not reset halfway through. Matches how `countSessions` groups logs.
- */
-export async function getCompletedTodayDrillIds(
-  supabase: SupabaseClient,
-  planId: string
-): Promise<Set<string>> {
-  const since = startOfSittingUTC();
-  const { data, error } = await supabase
-    .from("drill_sessions")
-    .select("drill_id")
-    .eq("plan_id", planId)
-    .gte("completed_at", since.toISOString());
-  if (error) throw error;
-
-  return new Set((data ?? []).map((row) => row.drill_id as string));
-}
-
 /** One drill logged in the current sitting, with the number recorded (if any). */
 export interface TodayLogEntry {
   drillId: string;
@@ -210,26 +180,63 @@ export function loggedThisUtcDay(entries: Pick<TodayLogEntry, "completedAt">[], 
   return entries.some((e) => new Date(e.completedAt).getTime() >= today);
 }
 
+/** What is logged for now on a plan, and when the earliest of it was logged. */
+export interface SittingLog {
+  /** One entry per drill that counts as done now (its latest such log, if there are two). */
+  log: TodayLogEntry[];
+  /** ISO time of the earliest of those logs. Null when nothing is done now. */
+  startedAt: string | null;
+}
+
 /**
- * Today's log with results — what the Plan tab shows on a completed card.
- * Same window as `getCompletedTodayDrillIds`.
+ * What Home, Plan and the guided flow treat as "done today" on a plan
+ * (`doneForNow`, `session-plan.ts`):
+ *
+ *   - the current sitting: the plan's latest group of logs, anchored on the
+ *     group's first log (the same UTC day, or within six hours of it), while a
+ *     log made now would still join it. This is the sitting
+ *     `log_drill_session` uses, so a finished session never reads as half
+ *     done a few hours later;
+ *   - and any drill already logged earlier on the current UTC day in an older
+ *     sitting. A drill has one row per UTC day, so the database would turn a
+ *     second log today into an update of that row; the screens don't offer it.
+ *
+ * A drill listed here is one the database would not insert a new row for
+ * now; a drill not listed is one it would (if the gate allows).
+ *
+ * Reads the whole plan's logs: grouping has to start from the first one. A
+ * plan runs three weeks at two drills a session, so that is a few dozen rows.
  */
-export async function getTodayLog(
+export async function getSittingLog(
   supabase: SupabaseClient,
-  planId: string
-): Promise<TodayLogEntry[]> {
-  const since = startOfSittingUTC();
+  planId: string,
+  now: Date = new Date()
+): Promise<SittingLog> {
   const { data, error } = await supabase
     .from("drill_sessions")
     .select("drill_id, result_value, completed_at")
     .eq("plan_id", planId)
-    .gte("completed_at", since.toISOString());
+    .order("completed_at", { ascending: true });
   if (error) throw error;
-  return (data ?? []).map((row) => ({
+
+  const rows = (data ?? []).map((row) => ({
     drillId: row.drill_id as string,
     result: (row.result_value as number | null) ?? null,
     completedAt: row.completed_at as string,
   }));
+  const done = doneForNow(rows, now);
+  // In time order, so a drill logged twice keeps its latest log.
+  const latest = new Map<string, TodayLogEntry>();
+  for (const row of done) latest.set(row.drillId, row);
+  return { log: Array.from(latest.values()), startedAt: done[0]?.completedAt ?? null };
+}
+
+/** What is done for now, with results (`getSittingLog`), for Home and the Plan tab. */
+export async function getTodayLog(
+  supabase: SupabaseClient,
+  planId: string
+): Promise<TodayLogEntry[]> {
+  return (await getSittingLog(supabase, planId)).log;
 }
 
 export interface StreakResult {

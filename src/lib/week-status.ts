@@ -61,10 +61,10 @@ function retestNext(ctx: WeekContext): string | null {
  * session to start: today's is done, or the week's two are.
  *
  * `loggedToday` (`loggedThisUtcDay`): something was logged on the current UTC
- * day. "Done today" follows the sitting, which reaches back six hours past
- * midnight UTC; a session logged late on Saturday UTC still reads as done for
- * a while on Sunday, but Sunday itself is open, so the "week ends today"
- * wording would be false then.
+ * day. "Done today" follows the sitting, which can have begun before
+ * midnight UTC (up to six hours before its last log); a session logged late
+ * on Saturday UTC still reads as done for a while on Sunday, but Sunday
+ * itself is open, so the "week ends today" wording would be false then.
  */
 export function planStatusLine(
   ctx: WeekContext,

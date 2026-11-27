@@ -9,14 +9,13 @@ import {
 import { toGuidedDrill } from "@/lib/drill-lookup";
 import { loadPlanDrills } from "@/lib/plan-drills";
 import {
-  getCompletedTodayDrillIds,
   getScoredSessionsByDrill,
-  getTodayLog,
+  getSittingLog,
   getWeeklyProgress,
   loggedThisUtcDay,
-  startOfSittingUTC,
 } from "@/lib/drill-sessions";
 import { getPlanTimeline } from "@/lib/plan-timeline";
+import { getSessionAccess } from "@/lib/session-gate";
 import { lastTimeBefore, type RecapRow } from "@/lib/session-recap";
 import { createClient } from "@/lib/supabase/server";
 import { weekContext } from "@/lib/week-status";
@@ -27,13 +26,24 @@ import { weekContext } from "@/lib/week-status";
  * Lives outside the (app) route group deliberately: this is a focused,
  * one-way flow, so it gets no tab bar — same reasoning as /settings.
  *
- * A session is every drill on the plan, same day (`session-plan.ts`), so this
- * route runs them all, in plan order, one page → timer → log loop per drill.
- * It used to open only the first drill not yet logged this week, under a Home
- * button that promised the combined length of both. Drills already logged
- * today are skipped, so leaving halfway and coming back resumes the session
- * rather than restarting it. A session always starts at the first drill not
- * yet logged today: there is no way to start at a later one.
+ * A session is every drill on the plan, same sitting (`session-plan.ts`), so
+ * this route runs them all, in plan order, one page → timer → log loop per
+ * drill. Drills already logged in the current sitting are skipped, so leaving
+ * halfway and coming back resumes the session rather than restarting it. A
+ * session always starts at the first drill not yet logged in the sitting:
+ * there is no way to start at a later one.
+ *
+ * What this route shows, in order:
+ *   1. the sitting is complete → its recap, for anyone;
+ *   2. a drill is still to log, and a new log would be refused (no
+ *      subscription and no free sessions left, `getSessionAccess`) → the
+ *      paywall. A sitting already started gives no right to finish it;
+ *   3. the week's sessions are done and nothing is half done → the
+ *      "done for the week" page;
+ *   4. otherwise → the guided flow.
+ *
+ * The redirect in 2 is for the player. What actually refuses the save is
+ * `log_drill_session`, whatever this page showed.
  */
 export default async function SessionPage() {
   const supabase = await createClient();
@@ -62,19 +72,23 @@ export default async function SessionPage() {
   const planDrills = await loadPlanDrills(supabase, plan);
 
   // The recap's inputs come with the page so the screen is ready the moment
-  // the last drill is logged: today's numbers (a session resumed after
+  // the last drill is logged: the sitting's numbers (a session resumed after
   // leaving halfway has drill 1 from an earlier visit) and each drill's last
-  // number from before this sitting. Logging is free, and so is this.
-  const sittingStart = startOfSittingUTC();
-  const [completedToday, weekly, todayLog, scored] = await Promise.all([
-    getCompletedTodayDrillIds(supabase, plan.id),
+  // number from before this sitting.
+  const [sitting, weekly, scored, access] = await Promise.all([
+    getSittingLog(supabase, plan.id),
     getWeeklyProgress(supabase, plan.id, planDrills.length),
-    getTodayLog(supabase, plan.id),
     getScoredSessionsByDrill(
       supabase,
       planDrills.map((d) => d.id)
     ),
+    getSessionAccess(supabase, user.id),
   ]);
+  const todayLog = sitting.log;
+  const completedToday = new Set(todayLog.map((e) => e.drillId));
+  // "Last time" is the newest number from before this sitting began; with no
+  // sitting yet, from before now.
+  const sittingStart = sitting.startedAt ? new Date(sitting.startedAt) : new Date();
   const recap: RecapRow[] = planDrills.map((d) => ({
     id: d.id,
     name: d.name,
@@ -88,8 +102,8 @@ export default async function SessionPage() {
   const weekComplete = weekly.total > 0 && weekly.completed >= weekly.total;
   const startedToday = remaining.length < planDrills.length;
 
-  // Today's session is finished: the same screen the guided flow ends on, so
-  // the re-render Next makes after the last log lands on identical content.
+  // 1. Today's session is finished: the same screen the guided flow ends on,
+  // so the re-render Next makes after the last log lands on identical content.
   if (remaining.length === 0 && planDrills.length > 0) {
     return (
       <main className="mx-auto flex min-h-app w-full max-w-md flex-col gap-6 bg-background px-6 py-8 text-ink">
@@ -98,8 +112,15 @@ export default async function SessionPage() {
     );
   }
 
-  // The week's target is met and nothing is half-done: a restrained dead-end
-  // rather than a flow that would dedup into a no-op.
+  // 2. A drill is left to log and the save would be refused: the paywall,
+  // which returns to the plan. Before the "done for the week" page, which
+  // would otherwise tell a player past the allowance to rest until Monday.
+  if (remaining.length > 0 && !access.canLog) {
+    redirect("/paywall?from=/plan");
+  }
+
+  // 3. The week's target is met and nothing is half-done: a restrained
+  // dead-end rather than a flow that would dedup into a no-op.
   if (remaining.length === 0 || (weekComplete && !startedToday)) {
     return (
       <main className="mx-auto flex min-h-app w-full max-w-md flex-col gap-6 bg-background px-6 py-8 text-ink">

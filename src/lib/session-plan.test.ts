@@ -1,5 +1,5 @@
 /**
- * Checks for `session-plan.ts`: the free-allowance copy at FREE_SESSIONS = 1
+ * Checks for `session-plan.ts` and `session-gate.ts`: the free-allowance copy at FREE_SESSIONS = 1
  * and = 2, and the sitting grouping the screens share with the database.
  *
  *   npx tsx src/lib/session-plan.test.ts
@@ -10,6 +10,7 @@ import {
   FREE_SESSIONS,
   countSessions,
   currentSitting,
+  doneForNow,
   freeAccountLine,
   freeGuidedSessionsItem,
   freeSessionsGateLine,
@@ -21,6 +22,7 @@ import {
   sessionLoggedLine,
   soAreFreeSessionsLine,
 } from "./session-plan";
+import { sessionAccessFrom } from "./session-gate";
 
 let pass = 0;
 let fail = 0;
@@ -173,6 +175,41 @@ const twice = [
 ];
 eq("23:00/23:05 then 01:00/01:05 is one sitting", groupSittings(twice).length, 1);
 eq("and one session", countSessions(twice, 2), 1);
+
+/* ── What counts as done right now: the sitting, plus anything logged earlier today ── */
+// A session across midnight UTC leaves drill b's row on Tuesday. That evening
+// the sitting is over, but b can't be logged again on Tuesday: the database
+// would only update the 00:10 row. The screens must not offer it.
+const overnight = [log("a", "2026-11-30T23:50:00Z"), log("b", "2026-12-01T00:10:00Z")];
+eq("Tuesday 00:20: both done, one sitting", ids(doneForNow(overnight, at("2026-12-01T00:20:00Z"))), ["a", "b"]);
+eq("Tuesday 22:00: the sitting is over", ids(currentSitting(overnight, at("2026-12-01T22:00:00Z"))), []);
+eq("Tuesday 22:00: b is still done for today, a is to do", ids(doneForNow(overnight, at("2026-12-01T22:00:00Z"))), ["b"]);
+const overnightThenA = [...overnight, log("a", "2026-12-01T22:05:00Z")];
+eq("after a is logged that evening: both done, nothing left to offer", ids(doneForNow(overnightThenA, at("2026-12-01T22:06:00Z"))), ["b", "a"]);
+eq("Wednesday: a fresh day, nothing done", ids(doneForNow(overnightThenA, at("2026-12-02T12:00:00Z"))), []);
+eq("an ordinary evening: just the sitting", ids(doneForNow(lateMonday, at("2026-11-30T23:58:00Z"))), ["a", "b"]);
+eq("the morning after an ordinary evening: nothing done", ids(doneForNow(lateMonday, at("2026-12-01T05:45:00Z"))), []);
+eq(
+  "a row dated later today counts too: the database would only update it",
+  ids(doneForNow([log("a", "2026-12-01T23:00:00Z")], at("2026-12-01T10:00:00Z"))),
+  ["a"]
+);
+eq("a row dated tomorrow does not", ids(doneForNow([log("a", "2026-12-02T10:00:00Z")], at("2026-12-01T10:00:00Z"))), []);
+
+/* ── The display gate (`session-gate.ts`): a subscription, or free sessions left ── */
+const access = (subscribed: boolean, done: number, free?: number) => {
+  const a = sessionAccessFrom(subscribed, done, free);
+  return [a.canLog, a.freeLeft];
+};
+eq("free, nothing done: can log, 1 left", access(false, 0), [true, 1]);
+eq("free, one done: blocked, 0 left", access(false, 1), [false, 0]);
+eq("free, well past it: blocked", access(false, 7), [false, 0]);
+eq("subscribed, nothing done: can log", access(true, 0), [true, 1]);
+eq("subscribed, many done: can log", access(true, 9), [true, 0]);
+eq("allowance of 2, one done: can log, 1 left", access(false, 1, 2), [true, 1]);
+eq("allowance of 2, two done: blocked", access(false, 2, 2), [false, 0]);
+eq("allowance of 0: blocked from the start", access(false, 0, 0), [false, 0]);
+eq("known is true when computed", sessionAccessFrom(false, 0).known, true);
 
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

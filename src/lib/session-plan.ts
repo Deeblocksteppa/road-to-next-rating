@@ -259,6 +259,30 @@ export function groupSittings<T extends { completedAt: string }>(rows: T[]): T[]
  * does not: a few hours after a finished session it shows one of its drills
  * as not done.
  */
+/**
+ * The logs that count as "done" right now, for a screen: the current sitting
+ * (`currentSitting`), plus any log made earlier on the current UTC day that
+ * belongs to an older sitting.
+ *
+ * The second part is the one-row-per-drill-per-UTC-day rule
+ * (`drill_sessions_one_per_day`). A session that ran across midnight UTC
+ * leaves its last drill's row on the new day; that evening the sitting is
+ * over, but the drill can't be logged again today: `log_drill_session`
+ * answers such a log as a score update of the morning's row (its step 5b).
+ * Offering the drill would overwrite a number from yesterday's session and
+ * never finish today's, so the screens treat it as done for today.
+ */
+export function doneForNow<T extends { completedAt: string }>(rows: T[], now: Date = new Date()): T[] {
+  const sitting = currentSitting(rows, now);
+  const today = utcDay(now.toISOString());
+  // Any row dated today, even one stamped later than now (only a direct
+  // write could make one): the database's check is the date, not the time.
+  const elsewhereToday = rows.filter((r) => !sitting.includes(r) && utcDay(r.completedAt) === today);
+  return [...elsewhereToday, ...sitting].sort(
+    (a, b) => new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime()
+  );
+}
+
 export function currentSitting<T extends { completedAt: string }>(rows: T[], now: Date = new Date()): T[] {
   const sittings = groupSittings(rows.filter((r) => new Date(r.completedAt).getTime() <= now.getTime()));
   const latest = sittings[sittings.length - 1];

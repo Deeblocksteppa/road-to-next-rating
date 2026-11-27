@@ -69,5 +69,9 @@ export async function logGuidedSession(
     .maybeSingle();
   const drillsPerSession = ((plan?.drill_ids as string[] | null) ?? []).length;
 
-  return { status: "logged", weekly: await getWeeklyProgress(supabase, planId, drillsPerSession) };
+  return {
+    status: "logged",
+    weekly: await getWeeklyProgress(supabase, planId, drillsPerSession),
+    sessionsCompleted: outcome.sessionsCompleted,
+  };
 }

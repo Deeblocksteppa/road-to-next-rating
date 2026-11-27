@@ -1,0 +1,65 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { FREE_SESSIONS } from "@/lib/session-plan";
+
+/**
+ * What a screen needs to know about the session gate.
+ *
+ * This is for display only. The gate itself is `log_drill_session`
+ * (`session-log.ts`): it decides whether a drill log is saved, whatever a
+ * screen showed. These answer the same question from the same two columns
+ * (`profiles.subscription_status` and `profiles.sessions_completed`, both
+ * writable only by the server), so that no screen offers a button the
+ * database will refuse: a new drill log is saved for an account with an
+ * active subscription, or with free sessions left, and for no one else.
+ * There is no "finish the sitting you started" exception.
+ */
+export interface SessionAccess {
+  /** An active subscription. */
+  subscribed: boolean;
+  /** Whole sessions finished on the account, across every plan. */
+  sessionsCompleted: number;
+  /** Free sessions not yet used. */
+  freeLeft: number;
+  /** A new drill log would be saved. */
+  canLog: boolean;
+  /**
+   * False when the profile could not be read, or has no row. `canLog` is
+   * then true: the start button shows and the database decides (with no
+   * profile row it refuses every log, and the player reads the save error). A
+   * wrong "yes" costs one refusal; a wrong "no" would hide a paying player's
+   * session. The other fields carry no information then: check `known`
+   * before stating the allowance or a subscription.
+   */
+  known: boolean;
+}
+
+/** The answer from the two numbers. Pure, so it can be checked without a database. */
+export function sessionAccessFrom(
+  subscribed: boolean,
+  sessionsCompleted: number,
+  freeSessions: number = FREE_SESSIONS
+): SessionAccess {
+  const freeLeft = Math.max(0, freeSessions - sessionsCompleted);
+  return { subscribed, sessionsCompleted, freeLeft, canLog: subscribed || freeLeft > 0, known: true };
+}
+
+/**
+ * The signed-in player's access, read with their own client (RLS lets a
+ * player read their own profile row; they cannot write either column).
+ */
+export async function getSessionAccess(supabase: SupabaseClient, userId: string): Promise<SessionAccess> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("subscription_status, sessions_completed")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error || !data) {
+    console.error("getSessionAccess: could not read the profile", error?.code ?? "no row");
+    return { subscribed: false, sessionsCompleted: 0, freeLeft: 0, canLog: true, known: false };
+  }
+  return sessionAccessFrom(
+    data.subscription_status === "active",
+    typeof data.sessions_completed === "number" ? data.sessions_completed : 0
+  );
+}
