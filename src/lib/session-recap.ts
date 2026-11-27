@@ -26,6 +26,24 @@ export function practiceTargetCount(target: string): number | null {
  * opened, so tonight's own number is never its own "last time". History
  * spans plans, so a drill carried into a new plan keeps its previous number.
  */
+/**
+ * A drill's last scored log from before the current sitting, with its date:
+ * what Home's row shows once "today" has passed ("LAST · 7/10 · Nov 24"). The
+ * player's own number, the one the recap showed them; free for every tier.
+ */
+export function lastResultBefore(
+  history: DrillResult[],
+  sittingStart: Date
+): { result: number; completedAt: string } | null {
+  const cutoff = sittingStart.getTime();
+  for (let i = history.length - 1; i >= 0; i--) {
+    if (new Date(history[i].completedAt).getTime() < cutoff) {
+      return { result: history[i].resultValue, completedAt: history[i].completedAt };
+    }
+  }
+  return null;
+}
+
 export function lastTimeBefore(history: DrillResult[], sittingStart: Date): number | null {
   const cutoff = sittingStart.getTime();
   for (let i = history.length - 1; i >= 0; i--) {

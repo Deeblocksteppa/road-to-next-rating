@@ -15,7 +15,7 @@ import {
   loggedThisUtcDay,
 } from "@/lib/drill-sessions";
 import { getPlanTimeline } from "@/lib/plan-timeline";
-import { getSessionAccess } from "@/lib/session-gate";
+import { getSessionAccess, recapGate } from "@/lib/session-gate";
 import { lastTimeBefore, type RecapRow } from "@/lib/session-recap";
 import { createClient } from "@/lib/supabase/server";
 import { weekContext } from "@/lib/week-status";
@@ -34,7 +34,9 @@ import { weekContext } from "@/lib/week-status";
  * there is no way to start at a later one.
  *
  * What this route shows, in order:
- *   1. the sitting is complete → its recap, for anyone;
+ *   1. the sitting is complete → its recap, for anyone. For a player with
+ *      no subscription who has used the free allowance, the recap is the
+ *      hard gate (`recapGate`);
  *   2. a drill is still to log, and a new log would be refused (no
  *      subscription and no free sessions left, `getSessionAccess`) → the
  *      paywall. A sitting already started gives no right to finish it;
@@ -107,7 +109,7 @@ export default async function SessionPage() {
   if (remaining.length === 0 && planDrills.length > 0) {
     return (
       <main className="mx-auto flex min-h-app w-full max-w-md flex-col gap-6 bg-background px-6 py-8 text-ink">
-        <SessionCompleteScreen weekly={weekly} recap={recap} next={next} />
+        <SessionCompleteScreen weekly={weekly} recap={recap} next={next} gate={recapGate(access)} />
       </main>
     );
   }
@@ -160,6 +162,11 @@ export default async function SessionPage() {
       fallbackWeekly={weekly}
       recap={recap}
       next={next}
+      access={{
+        subscribed: access.subscribed,
+        sessionsCompleted: access.sessionsCompleted,
+        known: access.known,
+      }}
     />
   );
 }

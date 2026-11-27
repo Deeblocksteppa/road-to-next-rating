@@ -12,7 +12,10 @@ import {
   NextDrillLine,
   type DrillPageDrill,
 } from "@/components/session/DrillPage";
+import { FULL_PROGRAM_LINK, paywallHref } from "@/components/session/SessionGate";
 import { scoringRule } from "@/lib/drills";
+import { recapGate } from "@/lib/session-gate";
+import { freeSessionsGateLine, sessionLoggedLine } from "@/lib/session-plan";
 import { recapSupportLine, type WeekContext } from "@/lib/week-status";
 
 type Step = "brief" | "active" | "log";
@@ -59,9 +62,17 @@ export interface GuidedSessionProps {
   /** Every plan drill as the recap shows it, with today's results as of page load. */
   recap: RecapRow[];
   next: NextStep;
+  /**
+   * The account as of page load, for the recap's gate (`getSessionAccess`):
+   * whether it has a subscription, and how many sessions it has finished.
+   * `known` false (the profile couldn't be read) shows no gate. Display only:
+   * the save itself is decided by the database.
+   */
+  access: { subscribed: boolean; sessionsCompleted: number; known: boolean };
   /** The write. Defaults to the real server action; a fixture can substitute one. */
   log?: typeof logGuidedSession;
 }
+
 
 /** "9:05" — mono countdown, per the design system's "countdown is mono" rule. */
 function formatClock(totalSeconds: number): string {
@@ -93,6 +104,12 @@ export function GuidedSession(props: GuidedSessionProps) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [weekly, setWeekly] = useState<WeeklyProgress>(props.fallbackWeekly);
+  // The account's session count, kept current by each log's answer, so the
+  // recap can show its gate the moment the last free session is logged.
+  const [sessionsCompleted, setSessionsCompleted] = useState(props.access.sessionsCompleted);
+  // The server refused the save because the account has no subscription and
+  // no free sessions left. Shown in place of the log button, never as an error.
+  const [refused, setRefused] = useState(false);
   // Drill ids whose write was CONFIRMED during this visit.
   const [loggedNow, setLoggedNow] = useState<string[]>([]);
   // The number each of those writes saved, so the recap shows it at once,
@@ -123,6 +140,7 @@ export function GuidedSession(props: GuidedSessionProps) {
           weekly={weekly}
           recap={props.recap.map((row) => ({ ...row, result: loggedValues[row.id] ?? row.result }))}
           next={{ ...props.next, loggedToday: props.next.loggedToday || loggedNow.length > 0 }}
+          gate={recapGate({ ...props.access, sessionsCompleted })}
         />
       </main>
     );
@@ -156,6 +174,11 @@ export function GuidedSession(props: GuidedSessionProps) {
           onSelect={setSelected}
           pending={pending}
           error={error}
+          refused={
+            refused
+              ? { loggedBefore: position - 1, wasSubscribed: props.access.known && props.access.subscribed }
+              : null
+          }
           onSubmit={async () => {
             if (selected === null || inFlight.current) return;
             inFlight.current = true;
@@ -166,18 +189,23 @@ export function GuidedSession(props: GuidedSessionProps) {
               // Anything but "logged" wrote nothing. Nothing below may run
               // until the write is confirmed: "logged" is only ever said
               // about a saved number.
+              if (result.status === "needs_subscription") {
+                // Not an error and not retryable: the log button gives way
+                // to the reason and the way on.
+                setRefused(true);
+                return;
+              }
               if (result.status !== "logged") {
                 setError(
                   result.status === "signed_out"
                     ? "Couldn't save that. You may have been logged out. Log in and try again."
-                    : // Past the free allowance, or not this player's plan.
-                      // A placeholder for the first: batch E phase 5 shows
-                      // the subscription gate here instead of an error.
+                    : // Not this player's plan, or not a drill on it.
                       "Couldn't save that."
                 );
                 return;
               }
               setWeekly(result.weekly);
+              setSessionsCompleted(result.sessionsCompleted);
               setLoggedValues((values) => ({ ...values, [drill.id]: selected }));
               setLoggedNow((ids) => [...ids, drill.id]);
               setSelected(null);
@@ -348,6 +376,11 @@ function ActiveScreen({ drill, onFinish }: { drill: GuidedDrill; onFinish: () =>
   );
 }
 
+const PRIMARY =
+  "flex h-[52px] w-full items-center justify-center rounded-lg bg-optic text-[15px] font-semibold text-optic-ink transition-colors hover:bg-optic-hover active:scale-[0.98]";
+const SECONDARY =
+  "flex h-[52px] w-full items-center justify-center rounded-lg border border-line-strong bg-surface-2 text-[15px] font-semibold text-ink transition-colors hover:border-line-hover active:scale-[0.98]";
+
 /* ── Screen 3 — Log result ──────────────────────────────────────── */
 function LogScreen({
   drill,
@@ -356,6 +389,7 @@ function LogScreen({
   onSelect,
   pending,
   error,
+  refused,
   onSubmit,
 }: {
   drill: GuidedDrill;
@@ -364,8 +398,23 @@ function LogScreen({
   onSelect: (n: number) => void;
   pending: boolean;
   error: string | null;
+  /**
+   * The save was refused for want of a subscription: how many of this
+   * session's drills were logged before it, and whether the account had a
+   * subscription when the page loaded (so it ended since). The usual case is
+   * a subscription that ended between two drills of one sitting.
+   */
+  refused: { loggedBefore: number; wasSubscribed: boolean } | null;
   onSubmit: () => void;
 }) {
+  // The log button had focus and is gone once the save is refused: put focus
+  // on the way forward, not back at the top of the document.
+  const wayOn = useRef<HTMLAnchorElement>(null);
+  const isRefused = refused !== null;
+  useEffect(() => {
+    if (isRefused) wayOn.current?.focus();
+  }, [isRefused]);
+
   return (
     <>
       <header className="pt-4">
@@ -389,9 +438,11 @@ function LogScreen({
             <button
               key={n}
               onClick={() => onSelect(n)}
+              // Nothing to pick a number for once the save has been refused.
+              disabled={isRefused}
               aria-pressed={isSelected}
               className={[
-                "flex h-[52px] items-center justify-center rounded-xl border font-display text-[17px] font-semibold tabular-nums transition-all duration-150 active:scale-[0.97]",
+                "flex h-[52px] items-center justify-center rounded-xl border font-display text-[17px] font-semibold tabular-nums transition-all duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:text-ink-3",
                 isSelected
                   ? "border-optic bg-optic/[0.08] text-ink"
                   : "border-line bg-surface text-ink hover:border-line-hover hover:bg-[#17171A]",
@@ -405,24 +456,60 @@ function LogScreen({
 
       <div className="flex-1" />
 
-      {error && <p className="text-[16px] text-danger">{error}</p>}
+      {refused ? (
+        // No log button once the answer is known: it would only refuse again.
+        <div className="flex flex-col gap-4">
+          <p role="alert" className="text-pretty text-[16px] leading-[1.6] text-ink">
+            {refusalLine(refused)}
+          </p>
+          <div className="flex flex-col gap-3">
+            {/* Back to the plan after checkout or Back, not to /session: an
+                unpaid /session only redirects here again. The plan offers
+                "Continue session" once the subscription is live. */}
+            <Link ref={wayOn} href={paywallHref("/plan")} className={PRIMARY}>
+              {FULL_PROGRAM_LINK}
+            </Link>
+            <Link href="/plan" className={SECONDARY}>
+              Back to my plan
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <>
+          {error && <p className="text-[16px] text-danger">{error}</p>}
 
-      <button
-        onClick={onSubmit}
-        disabled={selected === null || pending}
-        className="flex h-[52px] w-full items-center justify-center rounded-lg border border-transparent bg-optic text-[15px] font-semibold text-optic-ink transition-colors hover:bg-optic-hover active:scale-[0.98] disabled:pointer-events-none disabled:border-line disabled:bg-surface disabled:text-ink-3"
-      >
-        {pending ? "Saving…" : isLast ? "Log and finish session" : "Log and go to next drill"}
-      </button>
+          <button
+            onClick={onSubmit}
+            disabled={selected === null || pending}
+            className="flex h-[52px] w-full items-center justify-center rounded-lg border border-transparent bg-optic text-[15px] font-semibold text-optic-ink transition-colors hover:bg-optic-hover active:scale-[0.98] disabled:pointer-events-none disabled:border-line disabled:bg-surface disabled:text-ink-3"
+          >
+            {pending ? "Saving…" : isLast ? "Log and finish session" : "Log and go to next drill"}
+          </button>
+        </>
+      )}
     </>
   );
 }
 
+/**
+ * Why a drill wasn't saved.
+ *
+ * The account had a subscription when this page loaded and the save is
+ * refused now: it ended in between, and the line says so, followed by what
+ * of this session is already logged. Otherwise the account is past the free
+ * allowance (an old tab, say), and the line is the one Home and the plan
+ * show, after the plain fact that nothing was saved.
+ */
+function refusalLine(refused: { loggedBefore: number; wasSubscribed: boolean }): string {
+  if (!refused.wasSubscribed) return `This drill wasn't saved. ${freeSessionsGateLine()}`;
+  const ended = "Your subscription has ended, so this drill wasn't saved.";
+  if (refused.loggedBefore <= 0) return ended;
+  return refused.loggedBefore === 1
+    ? `${ended} Your first drill is logged.`
+    : `${ended} Your first ${refused.loggedBefore} drills are logged.`;
+}
+
 /* ── Screen 4 — Recap ───────────────────────────────────────────── */
-const PRIMARY =
-  "flex h-[52px] w-full items-center justify-center rounded-lg bg-optic text-[15px] font-semibold text-optic-ink transition-colors hover:bg-optic-hover active:scale-[0.98]";
-const SECONDARY =
-  "flex h-[52px] w-full items-center justify-center rounded-lg border border-line-strong bg-surface-2 text-[15px] font-semibold text-ink transition-colors hover:border-line-hover active:scale-[0.98]";
 
 /**
  * Shown only once every drill's write has been confirmed. Exported so the
@@ -442,16 +529,60 @@ const SECONDARY =
  * your re-test" as the one accent and "Back to my plan" secondary. No weekly
  * count there: two headlines of the same weight competed, and the re-test is
  * what comes next whatever the week says.
+ *
+ * With `gate` (no subscription, and this session used the last of the free
+ * allowance) the screen is the hard gate. The headline is the session they
+ * just logged ("Your first session is logged."), with no weekly count and no
+ * line about a next session: both would promise what the account can't do.
+ * The results are unchanged, and directly under them: what the Full program
+ * is, "See the Full program" as the screen's one accent, and "Back to my
+ * plan" secondary. The gate wins over an open re-test, which needs a
+ * subscription too.
  */
 export function SessionCompleteScreen({
   weekly,
   recap,
   next,
+  gate = null,
 }: {
   weekly: WeeklyProgress;
   recap: RecapRow[];
   next: NextStep;
+  gate?: { sessionsCompleted: number } | null;
 }) {
+  if (gate) {
+    const retestOn = next.week.retestLabel && !next.week.retestOpen ? ` on ${next.week.retestLabel}` : "";
+    return (
+      <>
+        <header className="flex flex-col gap-3 pt-4">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">Session complete</p>
+          <h1 className="font-display text-[28px] font-extrabold leading-[1.15] tracking-[-0.01em] tabular-nums">
+            {sessionLoggedLine(gate.sessionsCompleted)}
+          </h1>
+        </header>
+
+        <ul className="border-b border-line">
+          {recap.map((row) => (
+            <RecapItem key={row.id} row={row} />
+          ))}
+        </ul>
+
+        <p className="text-pretty text-[16px] leading-[1.6] text-ink">
+          The Full program is the rest of your plan: every session from here, and your re-test{retestOn}.
+        </p>
+
+        <div className="flex flex-col gap-3">
+          <Link href={paywallHref("/plan")} className={PRIMARY}>
+            {FULL_PROGRAM_LINK}
+          </Link>
+          <Link href="/plan" className={SECONDARY}>
+            Back to my plan
+          </Link>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <header className="flex flex-col gap-3 pt-4">

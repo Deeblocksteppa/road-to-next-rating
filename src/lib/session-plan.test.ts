@@ -22,7 +22,8 @@ import {
   sessionLoggedLine,
   soAreFreeSessionsLine,
 } from "./session-plan";
-import { sessionAccessFrom } from "./session-gate";
+import { recapGate, sessionAccessFrom } from "./session-gate";
+import { lastResultBefore } from "./session-recap";
 
 let pass = 0;
 let fail = 0;
@@ -210,6 +211,33 @@ eq("allowance of 2, one done: can log, 1 left", access(false, 1, 2), [true, 1]);
 eq("allowance of 2, two done: blocked", access(false, 2, 2), [false, 0]);
 eq("allowance of 0: blocked from the start", access(false, 0, 0), [false, 0]);
 eq("known is true when computed", sessionAccessFrom(false, 0).known, true);
+
+// Home's "LAST": the newest scored log from before the current sitting.
+const scoredHistory = [
+  { completedAt: "2026-11-24T18:00:00Z", resultValue: 5 },
+  { completedAt: "2026-11-26T18:00:00Z", resultValue: 7 },
+  { completedAt: "2026-11-27T18:00:00Z", resultValue: 9 },
+];
+eq("LAST, with today's sitting begun at 17:55 on the 27th", lastResultBefore(scoredHistory, at("2026-11-27T17:55:00Z")), {
+  result: 7,
+  completedAt: "2026-11-26T18:00:00Z",
+});
+eq("LAST, with no sitting now", lastResultBefore(scoredHistory, at("2026-11-28T10:00:00Z")), {
+  result: 9,
+  completedAt: "2026-11-27T18:00:00Z",
+});
+eq("LAST, nothing before the sitting", lastResultBefore(scoredHistory, at("2026-11-24T17:00:00Z")), null);
+eq("LAST, no history", lastResultBefore([], at("2026-11-28T10:00:00Z")), null);
+
+// The recap's gate.
+const gate = (subscribed: boolean, done: number, known = true, free?: number) =>
+  recapGate({ subscribed, sessionsCompleted: done, known }, free);
+eq("free, session just logged: the gate, with the count", gate(false, 1), { sessionsCompleted: 1 });
+eq("free, nothing finished yet: no gate", gate(false, 0), null);
+eq("subscriber: no gate", gate(true, 5), null);
+eq("unknown answer: no gate", gate(false, 1, false), null);
+eq("allowance of 2, one done: no gate", gate(false, 1, true, 2), null);
+eq("allowance of 2, two done: the gate", gate(false, 2, true, 2), { sessionsCompleted: 2 });
 
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

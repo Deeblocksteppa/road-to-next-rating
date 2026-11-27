@@ -45,6 +45,22 @@ export function sessionAccessFrom(
 }
 
 /**
+ * The recap's gate: set for a player with no subscription who has used the
+ * free allowance, with the count their headline's ordinal comes from. Null
+ * for a subscriber, for a player with free sessions left, and on an unknown
+ * answer. Plain data in and out, so the server page and the client flow (which
+ * learns the new count from each log's answer) decide it the same way.
+ */
+export function recapGate(
+  access: Pick<SessionAccess, "subscribed" | "sessionsCompleted" | "known">,
+  freeSessions: number = FREE_SESSIONS
+): { sessionsCompleted: number } | null {
+  return access.known && !access.subscribed && access.sessionsCompleted >= freeSessions
+    ? { sessionsCompleted: access.sessionsCompleted }
+    : null;
+}
+
+/**
  * The signed-in player's access, read with their own client (RLS lets a
  * player read their own profile row; they cannot write either column).
  */
