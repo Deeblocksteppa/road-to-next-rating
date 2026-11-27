@@ -52,12 +52,74 @@ export const PLAN_SESSIONS = PLAN_WEEKS * SESSIONS_PER_WEEK;
  */
 export const FREE_SESSIONS = 1;
 
+/*
+ * The allowance in words. Every sentence that states it is built here, so a
+ * change to `FREE_SESSIONS` changes the copy with it: singular at 1, a number
+ * and the plural above it. The wording is the owner's (`audit/batch-e-plan.md`
+ * §9, "Copy decisions"); the row numbers below are that table's.
+ */
+
+/** "first session" / "first 2 sessions"; with an adjective, "first guided session". */
+export function freeSessionsNoun(n: number = FREE_SESSIONS, adjective = ""): string {
+  const adj = adjective ? `${adjective} ` : "";
+  return n === 1 ? `first ${adj}session` : `first ${n} ${adj}sessions`;
+}
+
 /**
  * The allowance as the subject of a sentence: "Your first session is" or
- * "Your first 2 sessions are". For "… free with an account." and the like.
+ * "Your first 2 sessions are". For "… free." (row 6) and "… ready" (row 32).
  */
 export function freeSessionsPhrase(n: number = FREE_SESSIONS): string {
-  return n === 1 ? "Your first session is" : `Your first ${n} sessions are`;
+  return `Your ${freeSessionsNoun(n)} ${n === 1 ? "is" : "are"}`;
+}
+
+/**
+ * Rows 1 and 2, where the start button was once the allowance is used: "Your
+ * free session is done. The Full program is every session after it, and your
+ * re-test."
+ */
+export function freeSessionsGateLine(n: number = FREE_SESSIONS): string {
+  return n === 1
+    ? "Your free session is done. The Full program is every session after it, and your re-test."
+    : `Your ${n} free sessions are done. The Full program is every session after them, and your re-test.`;
+}
+
+/** "first", "second" … "tenth", then "11th", "22nd". */
+export function ordinalWord(n: number): string {
+  const words = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+  if (Number.isInteger(n) && n >= 1 && n <= words.length) return words[n - 1];
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? "th" : n % 10 === 1 ? "st" : n % 10 === 2 ? "nd" : n % 10 === 3 ? "rd" : "th";
+  return `${n}${suffix}`;
+}
+
+/**
+ * Row 3, the recap's headline for a player who has just used the allowance:
+ * "Your first session is logged." The ordinal is the account's own session
+ * count (`profiles.sessions_completed`), not `FREE_SESSIONS`.
+ */
+export function sessionLoggedLine(sessionsCompleted: number): string {
+  return `Your ${ordinalWord(Math.max(1, sessionsCompleted))} session is logged.`;
+}
+
+/** Row 7, on the signed-out plan: "A free account keeps your plan and includes your first session." */
+export function freeAccountLine(n: number = FREE_SESSIONS): string {
+  return `A free account keeps your plan and includes your ${freeSessionsNoun(n)}.`;
+}
+
+/** Row 22, the landing's pricing heading, second sentence: "So is your first session." */
+export function soAreFreeSessionsLine(n: number = FREE_SESSIONS): string {
+  return n === 1 ? "So is your first session." : `So are your ${freeSessionsNoun(n)}.`;
+}
+
+/** Row 25, the landing's free list: "Your first guided session, with your numbers saved (free account)". */
+export function freeGuidedSessionsItem(n: number = FREE_SESSIONS): string {
+  return `Your ${freeSessionsNoun(n, "guided")}, with your numbers saved (free account)`;
+}
+
+/** Row 32, the reminder's subject and opening words: "Your first session is ready". */
+export function freeSessionsReadyPhrase(n: number = FREE_SESSIONS): string {
+  return `${freeSessionsPhrase(n)} ready`;
 }
 
 /** Whole minutes from a drill's duration string ("15 min" → 15). */
@@ -154,4 +216,56 @@ export function countSessions(rows: LoggedDrill[], drillsPerSession: number): nu
     close();
   });
   return sessions;
+}
+
+/**
+ * One plan's logs, grouped into sittings, oldest first. The same grouping
+ * `countSessions` does, and the one `plan_sittings` does in the database
+ * (`supabase/migrations/20261126120000_session_counter.sql`): a log joins the
+ * sitting if it falls on the same UTC day as the sitting's FIRST log, or
+ * within `SESSION_WINDOW_MS` of it; otherwise it starts the next one.
+ *
+ * Give it the logs of one plan only (it does not split by plan).
+ */
+export function groupSittings<T extends { completedAt: string }>(rows: T[]): T[][] {
+  const sorted = [...rows].sort(
+    (a, b) => new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime()
+  );
+  const sittings: T[][] = [];
+  let firstAt = 0;
+  let firstDay = "";
+  for (const row of sorted) {
+    const at = new Date(row.completedAt).getTime();
+    const current = sittings[sittings.length - 1];
+    if (current && (utcDay(row.completedAt) === firstDay || at - firstAt <= SESSION_WINDOW_MS)) {
+      current.push(row);
+    } else {
+      sittings.push([row]);
+      firstAt = at;
+      firstDay = utcDay(row.completedAt);
+    }
+  }
+  return sittings;
+}
+
+/**
+ * The sitting a log made right now would join: the plan's latest sitting, if
+ * `now` is on the same UTC day as its first log or within `SESSION_WINDOW_MS`
+ * of it. Empty when there is none, which means a log now starts a new sitting.
+ *
+ * This is what "done today" means on every screen, and it is what
+ * `log_drill_session` uses, so the screens and the database agree on which
+ * drills the current session already has. A window that slides with the clock
+ * does not: a few hours after a finished session it shows one of its drills
+ * as not done.
+ */
+export function currentSitting<T extends { completedAt: string }>(rows: T[], now: Date = new Date()): T[] {
+  const sittings = groupSittings(rows.filter((r) => new Date(r.completedAt).getTime() <= now.getTime()));
+  const latest = sittings[sittings.length - 1];
+  if (!latest) return [];
+  const first = new Date(latest[0].completedAt);
+  const joins =
+    utcDay(now.toISOString()) === utcDay(latest[0].completedAt) ||
+    now.getTime() - first.getTime() <= SESSION_WINDOW_MS;
+  return joins ? latest : [];
 }

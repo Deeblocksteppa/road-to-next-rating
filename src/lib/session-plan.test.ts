@@ -1,0 +1,178 @@
+/**
+ * Checks for `session-plan.ts`: the free-allowance copy at FREE_SESSIONS = 1
+ * and = 2, and the sitting grouping the screens share with the database.
+ *
+ *   npx tsx src/lib/session-plan.test.ts
+ *
+ * Exits non-zero if any check fails.
+ */
+import {
+  FREE_SESSIONS,
+  countSessions,
+  currentSitting,
+  freeAccountLine,
+  freeGuidedSessionsItem,
+  freeSessionsGateLine,
+  freeSessionsNoun,
+  freeSessionsPhrase,
+  freeSessionsReadyPhrase,
+  groupSittings,
+  ordinalWord,
+  sessionLoggedLine,
+  soAreFreeSessionsLine,
+} from "./session-plan";
+
+let pass = 0;
+let fail = 0;
+function eq(name: string, got: unknown, want: unknown) {
+  if (JSON.stringify(got) === JSON.stringify(want)) {
+    pass++;
+  } else {
+    fail++;
+    console.log(`FAIL ${name}\n  got  ${JSON.stringify(got)}\n  want ${JSON.stringify(want)}`);
+  }
+}
+
+/* ── Copy, at the allowance of 1 and of 2 ── */
+eq("the constant", FREE_SESSIONS, 1);
+eq("default argument is the constant", freeSessionsPhrase(), freeSessionsPhrase(FREE_SESSIONS));
+
+eq("noun, 1", freeSessionsNoun(1), "first session");
+eq("noun, 2", freeSessionsNoun(2), "first 2 sessions");
+eq("noun with adjective, 1", freeSessionsNoun(1, "guided"), "first guided session");
+eq("noun with adjective, 2", freeSessionsNoun(2, "guided"), "first 2 guided sessions");
+
+eq("phrase, 1", freeSessionsPhrase(1), "Your first session is");
+eq("phrase, 2", freeSessionsPhrase(2), "Your first 2 sessions are");
+
+// Row 6: "Your first session is free. The rest is the Full program."
+eq("row 6, 1", `${freeSessionsPhrase(1)} free.`, "Your first session is free.");
+eq("row 6, 2", `${freeSessionsPhrase(2)} free.`, "Your first 2 sessions are free.");
+
+// Rows 1 and 2.
+eq(
+  "rows 1 and 2, 1",
+  freeSessionsGateLine(1),
+  "Your free session is done. The Full program is every session after it, and your re-test."
+);
+eq(
+  "rows 1 and 2, 2",
+  freeSessionsGateLine(2),
+  "Your 2 free sessions are done. The Full program is every session after them, and your re-test."
+);
+
+// Row 3: the ordinal is the account's session count.
+eq("row 3, first", sessionLoggedLine(1), "Your first session is logged.");
+eq("row 3, second", sessionLoggedLine(2), "Your second session is logged.");
+eq("row 3, a count of 0 still reads as the first", sessionLoggedLine(0), "Your first session is logged.");
+eq("ordinals", [3, 10, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinalWord), [
+  "third",
+  "tenth",
+  "11th",
+  "12th",
+  "13th",
+  "21st",
+  "22nd",
+  "23rd",
+  "101st",
+  "111th",
+]);
+
+// Row 7.
+eq("row 7, 1", freeAccountLine(1), "A free account keeps your plan and includes your first session.");
+eq("row 7, 2", freeAccountLine(2), "A free account keeps your plan and includes your first 2 sessions.");
+
+// Row 22.
+eq("row 22, 1", soAreFreeSessionsLine(1), "So is your first session.");
+eq("row 22, 2", soAreFreeSessionsLine(2), "So are your first 2 sessions.");
+
+// Row 25.
+eq("row 25, 1", freeGuidedSessionsItem(1), "Your first guided session, with your numbers saved (free account)");
+eq("row 25, 2", freeGuidedSessionsItem(2), "Your first 2 guided sessions, with your numbers saved (free account)");
+
+// Row 32.
+eq("row 32, 1", freeSessionsReadyPhrase(1), "Your first session is ready");
+eq("row 32, 2", freeSessionsReadyPhrase(2), "Your first 2 sessions are ready");
+
+// No em dash in anything a player reads.
+const allCopy = [1, 2].flatMap((n) => [
+  freeSessionsPhrase(n),
+  freeSessionsGateLine(n),
+  sessionLoggedLine(n),
+  freeAccountLine(n),
+  soAreFreeSessionsLine(n),
+  freeGuidedSessionsItem(n),
+  freeSessionsReadyPhrase(n),
+]);
+eq(
+  "no em dashes",
+  allCopy.filter((s) => s.includes("—")),
+  []
+);
+
+/* ── Sittings ── */
+const log = (drillId: string, completedAt: string) => ({ planId: "p", drillId, completedAt });
+const ids = (rows: { drillId: string }[]) => rows.map((r) => r.drillId);
+const at = (iso: string) => new Date(iso);
+
+// A session finished late Monday (UTC) is over by Tuesday morning: the sitting
+// is anchored on its first log, it does not slide with the clock.
+const lateMonday = [log("a", "2026-11-30T23:40:00Z"), log("b", "2026-11-30T23:55:00Z")];
+eq("23:40 + 23:55, at 23:58: both in the sitting", ids(currentSitting(lateMonday, at("2026-11-30T23:58:00Z"))), ["a", "b"]);
+eq(
+  "at 05:30 next day (5h50 after the first): still that sitting",
+  ids(currentSitting(lateMonday, at("2026-12-01T05:30:00Z"))),
+  ["a", "b"]
+);
+eq("at 05:45 next day (6h05 after the first): a new sitting", ids(currentSitting(lateMonday, at("2026-12-01T05:45:00Z"))), []);
+
+const morningAndNight = [log("a", "2026-11-30T10:00:00Z"), log("b", "2026-11-30T23:00:00Z")];
+eq("10:00 + 23:00 the same day: one sitting", ids(currentSitting(morningAndNight, at("2026-11-30T23:30:00Z"))), ["a", "b"]);
+eq("00:30 the next day: a new sitting", ids(currentSitting(morningAndNight, at("2026-12-01T00:30:00Z"))), []);
+
+eq("23:50, then 00:05: same sitting", ids(currentSitting([log("a", "2026-11-30T23:50:00Z")], at("2026-12-01T00:05:00Z"))), ["a"]);
+eq("20:00, then 03:00 (7h): a new sitting", ids(currentSitting([log("a", "2026-11-30T20:00:00Z")], at("2026-12-01T03:00:00Z"))), []);
+eq("exactly six hours: same sitting", ids(currentSitting([log("a", "2026-11-30T22:00:00Z")], at("2026-12-01T04:00:00Z"))), ["a"]);
+eq("six hours and a second: a new sitting", ids(currentSitting([log("a", "2026-11-30T22:00:00Z")], at("2026-12-01T04:00:01Z"))), []);
+eq("no logs: no sitting", currentSitting([], at("2026-12-01T04:00:00Z")), []);
+eq("a log dated after now is not part of it", ids(currentSitting([log("a", "2026-12-02T10:00:00Z")], at("2026-12-01T10:00:00Z"))), []);
+
+// A row inside the old sliding window that belongs to an earlier sitting.
+const tail = [log("a", "2026-11-30T23:40:00Z"), log("b", "2026-11-30T23:55:00Z"), log("a", "2026-12-01T05:45:00Z")];
+eq("a new sitting holds only its own logs", ids(currentSitting(tail, at("2026-12-01T05:50:00Z"))), ["a"]);
+
+// Grouping, and that it agrees with countSessions.
+const history = [
+  log("a", "2026-12-10T18:00:00Z"),
+  log("b", "2026-12-10T18:20:00Z"),
+  log("a", "2026-12-11T23:50:00Z"),
+  log("b", "2026-12-12T00:05:00Z"),
+  log("a", "2026-12-12T21:00:00Z"),
+  log("a", "2026-12-14T09:00:00Z"),
+  log("b", "2026-12-15T16:00:00Z"),
+  log("a", "2026-12-15T16:30:00Z"),
+];
+eq("groups, out of order in, in order out", groupSittings([...history].reverse()).map(ids), [
+  ["a", "b"],
+  ["a", "b"],
+  ["a"],
+  ["a"],
+  ["b", "a"],
+]);
+eq(
+  "whole sittings equal countSessions",
+  groupSittings(history).filter((s) => new Set(ids(s)).size >= 2).length,
+  countSessions(history, 2)
+);
+// Both drills at 23:00/23:05 and again at 01:00/01:05 UTC.
+const twice = [
+  log("a", "2026-11-02T23:00:00Z"),
+  log("b", "2026-11-02T23:05:00Z"),
+  log("a", "2026-11-03T01:00:00Z"),
+  log("b", "2026-11-03T01:05:00Z"),
+];
+eq("23:00/23:05 then 01:00/01:05 is one sitting", groupSittings(twice).length, 1);
+eq("and one session", countSessions(twice, 2), 1);
+
+console.log(`${pass}/${pass + fail} passed`);
+process.exit(fail ? 1 : 0);
