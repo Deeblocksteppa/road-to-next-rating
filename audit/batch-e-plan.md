@@ -277,6 +277,49 @@ The full order, phase by phase and step by step, is in §10.
 
 Not yet KC's wording, to be read before merge (rule: branch when committing copy the owner hasn't read): the gate line on Home, Plan and the recap ("Your free session is done." plus one sentence on what the Full program adds); the signed-in day-0 line; the recap button label ("See plans"); the free variant of the re-test-open block; the paywall's session and re-test pitches and its feature list; the Settings upgrade row's text; the landing pricing section; the reminder email's capped wording; "LAST · 7/10 · Nov 24" as a label; every sentence in §12.
 
+### Copy decisions (KC, 2026-11-27)
+
+The unworded list above, worded. "{first}" is built from `FREE_SESSIONS` by the helpers in `src/lib/session-plan.ts` ("first" today, "first 2" if the constant were 2); nothing types the number. "See the Full program" replaces "See plans" everywhere: "plans" would collide with the training plan. Rows 1 to 7 and 34 are built in phases 5 and 6; the rest belong to phases 7 to 10 and are recorded here so those phases don't reopen them.
+
+| # | Screen | Final wording | Decision |
+|---|---|---|---|
+| 1 | Home, where the start button was | "Your free session is done. The Full program is every session after it, and your re-test." Link: "See the Full program" | KC's wording |
+| 2 | Plan, where "Start session" was | Same sentence and link as 1 | KC's wording |
+| 3 | Session recap headline, for a player who just used the allowance | "Your first session is logged." The ordinal comes from the account's session count, not from `FREE_SESSIONS` | KC's wording |
+| 4 | Session recap, under the results | "The Full program is the rest of your plan: every session from here, and your re-test on {date}." Button: "See the Full program". Second button: "Back to my plan" | Approved |
+| 5 | Log screen, a lapsed subscriber's second drill | "Your subscription has ended, so this drill wasn't saved. Your first drill is logged." Link: "See the Full program" | Approved |
+| 6 | Plan, under "Start session", while free sessions are left | "Your {first} session is free. The rest is the Full program." The link is on "Full program" | KC's wording |
+| 7 | `/start` plan, signed out, above "Save my plan" | "A free account keeps your plan and includes your {first} session." | KC's wording |
+| 8 | Home and Progress, re-test date reached, no subscription | Label "RE-TEST DATE". Heading "Your re-test date is here." Body "The re-test is part of the Full program. Same twelve questions, about four minutes, and your next plan starts from the result." Link "See the Full program" | Approved |
+| 9 | Plan banner, same state | "Your re-test date is here. It's part of the Full program." Link "See the Full program" | Approved |
+| 10 | Progress, RE-TEST row, before the first re-test | "With the Full program, your re-test gives you a new score to compare with this one." | Approved |
+| 11 | Progress, sessions target, before the first re-test | Keep "1 of 6", and add "Sessions 2 to 6 are part of the Full program." (numbers computed) | Approved |
+| 12 | Reveal, closing line | "{n} is your baseline from these answers. The plan starts on {skill}." (the re-test clause is dropped) | KC: first suggestion |
+| 13 | Paywall, reached from a blocked session | Label "FULL PROGRAM". Headline "Every session, and the re-test that shows what changed." | KC's wording |
+| 14 | Paywall, reached from a blocked re-test | Label "RE-TEST". Headline "Take the re-test and see what moved." | Approved |
+| 15 | Paywall, feature list | "Every guided session after your {first}, with your numbers saved" · "Your re-test, its result, and the plan built from it" · "Your readiness chart, re-test history and weeks with both sessions" | Approved |
+| 16 | Paywall, disclosure under the button | As today, with "keep Progress" changed to "keep the subscription" in both versions | Approved |
+| 17 | Checkout success | "You're in. The Full program is open." / "Every session, your re-test and your progress history are open now." | Approved |
+| 18 | Settings, upgrade row | Label "Subscription". Value "Free". Link text "See the Full program" | Approved |
+| 19 | Settings, paid line | "Cancel anytime. You keep the Full program until the end of the period you've paid for." | Approved |
+| 20 | Manage subscription, cancel screen | "You'll keep the Full program until {date}, the time you've already paid for. After that your plan and what you've logged stay, and new sessions and the re-test need a subscription. Nothing is charged again." | Approved |
+| 21 | Old re-test result, lapsed player | "See the Full program: every session, the re-test, and how the other skills moved" | Approved |
+| 22 | Landing, pricing heading | "The diagnosis is free. So is your {first} session." | Approved |
+| 23 | Landing, pricing body | "No card to start. You get the diagnosis, the whole plan and one guided session free. The Full program is every session after it, and the re-test." | Approved |
+| 24 | Landing, free card subline | "No card. No time limit." | Approved |
+| 25 | Landing, free list | "The 12-question assessment and your diagnosis" · "Your full three-week plan, with every drill page" · "Your {first} guided session, with your numbers saved (free account)" · "Your baseline readiness" | Approved |
+| 26 | Landing, paid card | Name "Full program". Tagline "The whole three weeks, and the re-test that shows what changed." | KC's wording |
+| 27 | Landing, paid list | "Every guided session after your {first}" · "The re-test after three weeks, and its result" · "The next plan, built from your re-test" · "Your readiness chart, re-test history and weeks with both sessions" | Approved |
+| 28 | Landing, pricing | "Offered inside the app, on your plan and after your {first} session." | Approved |
+| 29 | Landing, pricing caption | "Cancel anytime. Your plan and what you've logged stay." | Approved |
+| 30 | Landing, walkthrough step three | "Your skill and practice answers roll up into one readiness score. With the Full program, re-test after the plan and see how far it moved." | Approved |
+| 31 | Landing, re-test section | One sentence added after the existing two: "The re-test is part of the Full program." | Approved |
+| 32 | Session reminder email, before the free session | Subject "Your {first} session is ready". Body "Your {first} session is ready when you are. One session is {shape}: {drills}. Log it when you're ready." | Approved |
+| 33 | Settings, reminder description | "One email a day while you have a session to do this week. Stops at your re-test." | Approved |
+| 34 | Home drill rows | "LAST · 7/10 · Nov 24" | Approved |
+
+Row 23 says "one guided session" in words: when it is built (phase 10) it has to come from the constant like the rest. Still not worded by KC, and built in phases 5 and 6 as drafts: the log screen's line when a save is refused for a player with nothing logged in the sitting (a stale tab past the allowance); and what a lapsed subscriber reads on Home and Plan, which for now is row 1's sentence. The Terms, Privacy and Refunds sentences are in §12 and still need the parent's read.
+
 ### The questions as asked
 
 1. **Players mid-plan on launch day.** A free player who has done 1 or more sessions is blocked the next time they open a session. Recommendation: no grandfathering, given the production numbers; run the count in §8 first, and if any real player shows up, give them their current plan's sessions by exempting plans created before the deploy (one date constant, removed later).
