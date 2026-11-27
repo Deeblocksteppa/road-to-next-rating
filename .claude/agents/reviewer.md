@@ -22,7 +22,7 @@ Assume there are problems until you've looked. Don't praise, don't summarize wha
 
 ## Check
 
-1. **Hard rules in CLAUDE.md**, every one: design invariants, em dashes in player-facing strings, body text under 16px, engine scoring or routing changed without being asked, story lines claiming answers the routing doesn't guarantee (trace the route in `engine.ts`), example data without its `ExampleTag` beside it, any checkout path from the landing, overclaiming, tier checks in free paths.
+1. **Hard rules in CLAUDE.md**, every one: design invariants, em dashes in player-facing strings, body text under 16px, engine scoring or routing changed without being asked, story lines claiming answers the routing doesn't guarantee (trace the route in `engine.ts`), example data without its `ExampleTag` beside it, any checkout path from the landing, overclaiming, and rule 9 (free vs. paid is decided on the server): a paid check on anything in PRODUCT.md's "Never locked" list, a paid write that isn't checked on the server where it happens (`log_drill_session`, `saveRetest`), an entitlement that depends on something the player's own client can write, paid data sent to the browser and hidden there, or the free allowance typed as a number instead of read from `FREE_SESSIONS`.
 2. **Design docs**: tokens instead of raw hex, radius scale, type ramp steps, accent used once per screen, `reveal-bg` placement, mono label length.
 3. **Product**: free and paid split, one bottleneck framing, structure not talent, one name per concept (see app-critique M5).
 4. **Correctness the change could break**: the session definition in `session-plan.ts`, UTC days, claim-on-signup, Stripe webhook state, RLS and the service-role client never reachable from the browser.
