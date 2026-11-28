@@ -384,10 +384,12 @@ export function Progress() {
  *     first day.
  *   – Paid: every guided session after the free allowance (same gate).
  *   – Paid: the re-test. `saveRetest` refuses without an active
- *     subscription and `/retest` redirects to the paywall. Its result and
- *     the plan it writes come only from it, so they are paid too.
+ *     subscription and `/retest` redirects to the paywall. Through the app,
+ *     its result and the plan it writes come only from it, so they are paid
+ *     too.
  *   – Paid: Progress's readiness chart, re-test history and weeks with both
- *     sessions. `/progress` reads them only for a subscriber.
+ *     sessions. `/progress` builds and sends them only for a subscriber
+ *     (the chart and history only once a re-test exists).
  *   – After a subscription ends, the plan and the logged numbers stay
  *     (PRODUCT.md, "Never locked"), which is what the caption says.
  *   – The offer is made inside the app on the plan (and Home) while the free
