@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { startCheckout } from "@/app/paywall/actions";
 import { FlowLink } from "@/components/legal/FlowLink";
 import type { Direction } from "@/lib/retest-view";
+import { paidSessionsItem } from "@/lib/session-plan";
 
 type Plan = "annual" | "monthly";
 
@@ -17,32 +18,47 @@ type Plan = "annual" | "monthly";
 const PRICE: Record<Plan, string> = { annual: "$79", monthly: "$7.99" };
 
 const DISCLOSURE: Record<Plan, string> = {
-  annual: `${PRICE.annual} per year. Renews automatically each year until you cancel. Cancel anytime in Settings and keep Progress until the end of the year you paid for. Full refund within 14 days of each yearly charge.`,
-  monthly: `${PRICE.monthly} per month. Renews automatically each month until you cancel. Cancel anytime in Settings and keep Progress until the end of the month you paid for. No refunds for partial months.`,
+  annual: `${PRICE.annual} per year. Renews automatically each year until you cancel. Cancel anytime in Settings and keep the subscription until the end of the year you paid for. Full refund within 14 days of each yearly charge.`,
+  monthly: `${PRICE.monthly} per month. Renews automatically each month until you cancel. Cancel anytime in Settings and keep the subscription until the end of the month you paid for. No refunds for partial months.`,
 };
 
 /*
- * Only what the subscription actually unlocks. "Your next bottleneck,
- * sequenced" used to be the fourth line, but every re-test diagnoses and
- * plans for the next bottleneck regardless of tier — it was never gated.
+ * Only what the subscription actually unlocks, each line checked against a
+ * gate: a new drill log past the free allowance (`log_drill_session`), the
+ * re-test and the plan it makes (`saveRetest`), and Progress's chart,
+ * history and weeks count (`/progress`, withheld on the server). The first
+ * line names the allowance through the constant. Nothing here mentions a
+ * four-skill breakdown on day 0: that is its own phase, and its line ships
+ * with it or not at all.
  */
 const FEATURES = [
-  "How the other skills moved on every re-test (the one you trained is free)",
-  "Your readiness chart across every re-test, with logged sessions beneath it",
-  "Re-test history and weeks with both sessions",
+  paidSessionsItem(undefined, ", with your numbers saved"),
+  "Your re-test, its result, and the plan built from it",
+  "Your readiness chart, re-test history and weeks with both sessions",
 ];
 
 /**
- * The headline follows the player's last re-test, because this screen is
- * usually reached straight from one. It used to open on "You're improving —
- * keep the receipts" for everyone, including a player whose score had just
- * fallen. With no re-test yet (reached from Settings, say) it stays neutral.
+ * The headline says what the player came for.
+ *
+ * Most arrive from a session they can't start (Home, the plan, the recap of
+ * their free session): the Full program, sessions first. One sent from a
+ * re-test they can't take reads about the re-test. And one who came from a
+ * re-test's result, to see its breakdown, gets a headline that follows the
+ * score's direction: it used to open on "You're improving" for everyone,
+ * including a player whose score had just fallen.
  */
-function pitchFor(reading: { direction: Direction; change: number } | null): {
+function pitchFor(
+  reading: { direction: Direction; change: number } | null,
+  pitch: "sessions" | "retest"
+): {
   eyebrow: string;
   headline: string;
 } {
-  if (!reading) return { eyebrow: "Progress", headline: "See what every re-test changes." };
+  if (!reading) {
+    return pitch === "retest"
+      ? { eyebrow: "Re-test", headline: "Take the re-test and see what moved." }
+      : { eyebrow: "Full program", headline: "Every session, and the re-test that shows what changed." };
+  }
   const points = (n: number) => `${n} point${n === 1 ? "" : "s"}`;
   switch (reading.direction) {
     case "up":
@@ -60,12 +76,15 @@ function pitchFor(reading: { direction: Direction; change: number } | null): {
 export function PaywallView({
   returnTo,
   reading,
+  pitch: pitchKind = "sessions",
 }: {
   returnTo: string;
-  /** Direction of the re-test the player came from, or their latest; null before any re-test. */
+  /** Direction of the re-test result the player came from; null when they came from anywhere else. */
   reading: { direction: Direction; change: number } | null;
+  /** What sent them here when it wasn't a result: a blocked session (the default) or a blocked re-test. */
+  pitch?: "sessions" | "retest";
 }) {
-  const pitch = pitchFor(reading);
+  const pitch = pitchFor(reading, pitchKind);
   const [plan, setPlan] = useState<Plan>("annual");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -120,7 +139,7 @@ export function PaywallView({
           ))}
         </div>
 
-        <div role="radiogroup" aria-label="Plan" className="mt-1 flex flex-col gap-2.5">
+        <div role="radiogroup" aria-label="Billing period" className="mt-1 flex flex-col gap-2.5">
           <PlanCard
             selected={plan === "annual"}
             onSelect={() => setPlan("annual")}

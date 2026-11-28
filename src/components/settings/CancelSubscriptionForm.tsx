@@ -48,9 +48,10 @@ export function CancelSubscriptionForm({
     return (
       <div className="flex flex-col gap-3">
         <p className="rounded-xl border border-line bg-surface px-[18px] py-4 text-[16px] leading-[1.5] text-ink-2">
-          Your subscription is set to cancel. You keep Progress access until{" "}
-          <span className="text-ink">{untilLabel}</span>, then you move to the
-          free plan.
+          Your subscription is set to cancel. You keep the Full program until{" "}
+          <span className="text-ink">{untilLabel}</span>. After that your plan
+          and what you&apos;ve logged stay, and new sessions and the re-test
+          need a subscription.
         </p>
         <button
           type="button"

@@ -91,11 +91,11 @@ export default async function CheckoutSuccessPage({
           {confirmed ? "Payment confirmed" : "Payment received"}
         </p>
         <h1 className="text-balance font-display text-[30px] font-extrabold leading-[1.1] tracking-[-0.02em]">
-          {confirmed ? "You're in. Progress is unlocked." : "Finishing up…"}
+          {confirmed ? "You're in. The Full program is open." : "Finishing up…"}
         </h1>
         <p className="text-pretty text-[16px] leading-[1.55] text-ink-2">
           {confirmed
-            ? "How every skill moved on each re-test, your readiness chart and your re-test history are open now, including re-tests you've already taken."
+            ? "Every session, your re-test and your progress history are open now."
             : "Stripe has your payment and we're waiting on final confirmation. This usually takes a few seconds. Refresh if it doesn't clear."}
         </p>
       </div>

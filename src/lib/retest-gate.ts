@@ -38,8 +38,10 @@ export async function openRetestPlan(
  * diagnoses doesn't work: a signed-in retake on /start adds one with no
  * re-test.
  *
- * Decides what Progress and Settings offer: nothing is sold before the first
- * re-test. Server only. Throws on error rather than guessing either way,
+ * Decides which state Progress shows (Day One before a re-test, history
+ * after) and whether the paywall may pitch on a re-test result. Presentation
+ * only, never an entitlement: the plan row is writable by the player. Settings
+ * offers the subscription from the first day and no longer asks. Server only. Throws on error rather than guessing either way,
  * including on a database without migration 20261029120000 (no
  * `source_plan_id`), which `saveRetest` tolerates but this can't answer.
  */

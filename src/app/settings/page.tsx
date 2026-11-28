@@ -3,12 +3,12 @@ import { redirect } from "next/navigation";
 import { Fragment } from "react";
 
 import { signOut } from "@/app/auth/actions";
+import { FULL_PROGRAM_LINK, paywallHref } from "@/components/session/SessionGate";
 import { DrillReminderToggle } from "@/components/settings/DrillReminderToggle";
 import { RetestReminderToggle } from "@/components/settings/RetestReminderToggle";
 import { healSubscription } from "@/lib/billing";
 import { SUPPORT_MAILTO } from "@/lib/contact";
 import { monthYear } from "@/lib/date-format";
-import { hasCompletedRetest } from "@/lib/retest-gate";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { createClient } from "@/lib/supabase/server";
 
@@ -78,19 +78,6 @@ export default async function SettingsPage({
     : drillPref?.drill_reminder_enabled ?? true;
 
   const isPaid = profile?.subscription_status === "active";
-  // Nothing is offered before there's a re-test to show: a free player sees
-  // the upgrade only after their first one. Asked only when it matters. A
-  // failed read hides the upgrade rather than taking Settings down: here a
-  // wrong "no" only drops an offer (Progress throws instead, since a wrong
-  // "no" there would hide a subscriber's data).
-  let offerUpgrade = false;
-  if (!isPaid) {
-    try {
-      offerUpgrade = await hasCompletedRetest(supabase, user.id);
-    } catch (error) {
-      console.error("settings: hasCompletedRetest failed", error);
-    }
-  }
   // Only ever on the free state, so a stale or hand-typed URL can't contradict
   // a live subscription.
   const notice = isPaid ? null : endedNotice(searchParams.billing, healed, !!profile?.stripe_customer_id);
@@ -134,7 +121,7 @@ export default async function SettingsPage({
           {isPaid ? (
             <>
               <Row
-                label="Plan"
+                label="Subscription"
                 value={
                   plan?.renews_at
                     ? `${planLabel} · ${plan.cancel_at_period_end ? "cancels" : "renews"} ${monthYear(plan.renews_at)}`
@@ -151,19 +138,20 @@ export default async function SettingsPage({
                 <span className="text-ink-3">›</span>
               </Link>
             </>
-          ) : !offerUpgrade ? (
-            <Row label="Plan" value="Free" />
           ) : (
-            <Link
-              href="/paywall?from=/settings"
-              className="flex items-center justify-between px-[18px] py-[15px] transition-colors hover:bg-[#17171A]"
-            >
-              <span className="text-[15px] text-ink-2">Plan</span>
-              <span className="flex items-center gap-2 text-[15px] text-ink">
-                Upgrade to unlock Progress
+            // From the first day: the price should be findable before it is
+            // needed. A quiet row, the same shape as "Manage subscription".
+            <>
+              <Row label="Subscription" value="Free" />
+              <div className="h-px bg-line" />
+              <Link
+                href={paywallHref("/settings")}
+                className="flex items-center justify-between rounded-b-2xl px-[18px] py-[15px] transition-colors hover:bg-[#17171A]"
+              >
+                <span className="text-[15px] text-ink">{FULL_PROGRAM_LINK}</span>
                 <span className="text-ink-3">›</span>
-              </span>
-            </Link>
+              </Link>
+            </>
           )}
         </div>
         {notice && (
@@ -179,7 +167,7 @@ export default async function SettingsPage({
           <p className="pl-0.5 text-[16px] leading-[1.5] text-ink-3">
             {plan?.cancel_at_period_end
               ? "Scheduled to cancel. You can resume it anytime before then."
-              : "Cancel anytime. You keep Progress until the end of the period you've paid for."}
+              : "Cancel anytime. You keep the Full program until the end of the period you've paid for."}
           </p>
         )}
       </section>

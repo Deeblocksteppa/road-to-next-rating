@@ -6,6 +6,7 @@ import { useState } from "react";
 import { submitRetest } from "@/app/retest/actions";
 import { Assessment } from "@/components/assessment/Assessment";
 import { Computing } from "@/components/assessment/Computing";
+import { paywallHref } from "@/components/session/SessionGate";
 import { retestHref } from "@/lib/retest-view";
 import type { AnswerMap } from "@/lib/types";
 
@@ -30,7 +31,7 @@ export function RetestFlow() {
       // nothing was saved, and the paywall is the honest next screen, not an
       // error with a "Try again" that would refuse again.
       if ("needsSubscription" in result) {
-        router.replace("/paywall?from=/plan");
+        router.replace(paywallHref("/plan", "retest"));
         return;
       }
       router.replace(retestHref(result.diagnosisId));

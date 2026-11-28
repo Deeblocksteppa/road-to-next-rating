@@ -116,6 +116,22 @@ export function freeAccountLine(n: number = FREE_SESSIONS): string {
   return `A free account keeps your plan and includes your ${freeSessionsNoun(n)}.`;
 }
 
+/**
+ * The allowance as a bare ordinal, for "after your first": "first" at 1,
+ * "first 2" above it.
+ */
+export function freeSessionsOrdinal(n: number = FREE_SESSIONS): string {
+  return n === 1 ? "first" : `first ${n}`;
+}
+
+/**
+ * Rows 15 and 27, the first thing the Full program is: "Every guided session
+ * after your first". The paywall adds ", with your numbers saved".
+ */
+export function paidSessionsItem(n: number = FREE_SESSIONS, tail = ""): string {
+  return `Every guided session after your ${freeSessionsOrdinal(n)}${tail}`;
+}
+
 /** Row 22, the landing's pricing heading, second sentence: "So is your first session." */
 export function soAreFreeSessionsLine(n: number = FREE_SESSIONS): string {
   return n === 1 ? "So is your first session." : `So are your ${freeSessionsNoun(n)}.`;

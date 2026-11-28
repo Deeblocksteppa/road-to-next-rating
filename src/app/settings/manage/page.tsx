@@ -51,9 +51,10 @@ export default async function ManageSubscriptionPage() {
         </h1>
         {!cancelPending && (
           <p className="text-pretty text-[16px] leading-[1.55] text-ink-2">
-            You&apos;ll keep Progress access until {untilLabel}, the time
-            you&apos;ve already paid for, then move to the free plan. Nothing
-            is charged again.
+            You&apos;ll keep the Full program until {untilLabel}, the time
+            you&apos;ve already paid for. After that your plan and what
+            you&apos;ve logged stay, and new sessions and the re-test need a
+            subscription. Nothing is charged again.
           </p>
         )}
       </div>

@@ -328,11 +328,17 @@ One component (`PlanView`) for both. No cards; hairlines only. Top to bottom:
 - Primary button **"See the full breakdown"**. (Free users get the number; per-skill teased to place the paywall at peak desire.)
 
 ### Paywall
-- Eyebrow `YOU'RE IMPROVING — KEEP THE RECEIPTS` → Archivo 800 30px **"See every point you earn from here."**
-- 4 accent-bullet feature lines (per-skill deltas / readiness chart & history / drill history & streaks / next bottleneck sequenced).
-- **Plan selector:** *Annual* card (selected — accent border, tint): "$79 / year · equivalent to $6.58 per month" + `SAVE 17%` badge. *Monthly* card (muted): "$7.99 / month · billed monthly" + empty radio.
-- Primary **"Continue — $79/year"** + mono caption "YOUR DIAGNOSIS, PLAN, AND HOME STAY FREE · CANCEL ANYTIME".
-- *Placed at peak motivation, right after the free delta — not on entry. Annual is default.*
+The product is the **Full program**. The disclosure under the button and the legal pages say "the subscription" and never the product name. "Progress" is only the tab.
+- Back button (to where the player came from, the same place checkout returns to).
+- Mono eyebrow → Archivo 800 30px headline, by what sent the player here:
+  - a session they can't start (Home, the plan, the recap of the free session, `/session`), the plan's day-0 line, or Settings: `FULL PROGRAM` → **"Every session, and the re-test that shows what changed."**
+  - a re-test they can't take (`for=retest`): `RE-TEST` → **"Take the re-test and see what moved."**
+  - a re-test's result (a lapsed subscriber's old one) or Progress once a re-test exists: the score's direction, `UP 5 POINTS` → "See where every point came from." · `SCORE HELD` → "See what shifted underneath it." · `DOWN 3 POINTS` → "See which skills slipped, and which held."
+- 3 accent-bullet feature lines, each a thing a server gate withholds: "Every guided session after your first, with your numbers saved" (the allowance from `FREE_SESSIONS`) · "Your re-test, its result, and the plan built from it" · "Your readiness chart, re-test history and weeks with both sessions". No line about a four-skill breakdown unless that phase ships.
+- **Plan selector:** *Annual* card (selected: accent border, tint): "$79 / year · equivalent to $6.58 per month" + `SAVE 17%` badge. *Monthly* card (muted): "$7.99 / month · billed monthly" + empty radio.
+- The disclosure for the chosen period (16px `ink-2`): price, renewal, "Cancel anytime in Settings and keep the subscription until the end of the year you paid for.", the refund rule. Then primary **"Continue · $79/year"**, then "Secure checkout by Stripe · Terms · Refund Policy".
+- **Checkout success:** mono `PAYMENT CONFIRMED` → **"You're in. The Full program is open."** → "Every session, your re-test and your progress history are open now." → primary "Continue" (or "See my breakdown" / "See my progress" by where it returns).
+- Offered: one quiet line on the plan and Home while the free session is unused, the accent button under the free session's recap, a text link wherever a start button gives way to the gate, the free re-test block, Settings, and Progress's locked state. Never on the landing.
 
 ### Auth screens (all of them)
 Applies to the Save Gate and its views (form, existing-account note, code screen, inline log-in), `/login` (form and code screen), `/forgot-password`, `/reset-password` and `/auth/link-error`.
@@ -390,7 +396,8 @@ One component (`DrillPage`), three places: the guided session's first screen, th
 ### Settings
 - Header: back button + Archivo 700 22px "Settings".
 - **ACCOUNT** group (surface card, dividers `line`): "Email → …", "Display name → … ›".
-- **SUBSCRIPTION** group: "Plan → Annual · renews …", **"Manage subscription ›"** (neutral) + caption. *(Free users see "Plan · Upgrade to unlock Progress ›" instead, a link to the paywall, but only after their first completed re-test. Before it, a static "Plan · Free" row: no link, no chevron.)*
+- **SUBSCRIPTION** group: "Subscription → Annual · renews …", **"Manage subscription ›"** (neutral) + caption "Cancel anytime. You keep the Full program until the end of the period you've paid for." Without a subscription, from the first day: "Subscription → Free", then **"See the Full program ›"** (neutral, to the paywall). The row label is "Subscription", never "Plan": the plan is the training plan.
+- **Manage subscription (cancel):** "Cancel your subscription?" → "You'll keep the Full program until {date}, the time you've already paid for. After that your plan and what you've logged stay, and new sessions and the re-test need a subscription. Nothing is charged again." Once scheduled: "Your subscription is set to cancel. You keep the Full program until {date}. After that your plan and what you've logged stay, and new sessions and the re-test need a subscription." + "Keep my subscription".
 - **Subscription already ended in Stripe** (a Cancel or "Keep my subscription" tap on a subscription that had ended, or found when Manage or Settings re-reads Stripe on load): Settings in its free state, with one line under the SUBSCRIPTION group: Body 16px, `ink-2`, `role="status"`, no accent, left-aligned. Cancel or found on load: "Your subscription had already ended. Nothing more will be charged." Keep: "Your subscription has ended, so it can't be resumed. You're on the free plan now." (no date). Never shown while the profile is paid.
 - **Manage subscription error:** "Something went wrong. Email support@… and we'll sort it out." in `danger`, left-aligned, under the button.
 - **NOTIFICATIONS** group: "Email me when my re-test opens" + accent toggle; "Session reminders" + accent toggle, with one `ink-2` line under the label stating the cadence as it is: "One email a day while a session is left this week. Stops at your re-test."

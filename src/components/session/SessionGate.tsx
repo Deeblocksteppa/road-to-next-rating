@@ -5,9 +5,13 @@ import { SUBSCRIPTION_ENDED_GATE_LINE, freeSessionsGateLine, freeSessionsPhrase 
 /** The one label for every link to the paywall from a blocked state. */
 export const FULL_PROGRAM_LINK = "See the Full program";
 
-/** The paywall, returning to `from` after checkout or Back. */
-export function paywallHref(from: string): string {
-  return `/paywall?from=${encodeURIComponent(from)}`;
+/**
+ * The paywall, returning to `from` after checkout or Back. `pitch` picks
+ * its headline: "retest" for a player sent from a re-test they can't take;
+ * otherwise the paywall opens on the Full program's sessions pitch.
+ */
+export function paywallHref(from: string, pitch?: "retest"): string {
+  return `/paywall?from=${encodeURIComponent(from)}${pitch ? `&for=${pitch}` : ""}`;
 }
 
 /**

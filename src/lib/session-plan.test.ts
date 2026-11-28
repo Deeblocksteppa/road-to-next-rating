@@ -13,6 +13,7 @@ import {
   doneForNow,
   freeAccountLine,
   freeGuidedSessionsItem,
+  paidSessionsItem,
   freeSessionsGateLine,
   freeSessionsNoun,
   freeSessionsPhrase,
@@ -86,6 +87,10 @@ eq("row 7, 1", freeAccountLine(1), "A free account keeps your plan and includes 
 eq("row 7, 2", freeAccountLine(2), "A free account keeps your plan and includes your first 2 sessions.");
 
 // Row 22.
+eq("row 15, 1", paidSessionsItem(1, ", with your numbers saved"), "Every guided session after your first, with your numbers saved");
+eq("row 15, 2", paidSessionsItem(2, ", with your numbers saved"), "Every guided session after your first 2, with your numbers saved");
+eq("row 27, 1", paidSessionsItem(1), "Every guided session after your first");
+eq("row 27, 2", paidSessionsItem(2), "Every guided session after your first 2");
 eq("row 22, 1", soAreFreeSessionsLine(1), "So is your first session.");
 eq("row 22, 2", soAreFreeSessionsLine(2), "So are your first 2 sessions.");
 

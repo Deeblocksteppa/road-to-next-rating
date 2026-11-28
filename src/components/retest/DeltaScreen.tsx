@@ -42,7 +42,7 @@ const LOCKED_COPY: Record<Direction, { label: string; teaser: string }> = {
 };
 
 /** What paying adds, said where the offer is made. */
-const UPGRADE_LINK = "Unlock the other skills, readiness history and weeks with both sessions";
+const UPGRADE_LINK = "See the Full program: every session, the re-test, and how the other skills moved";
 
 function nextPlanLine(view: RetestView): string {
   const skill = SKILL_LABELS[view.newBottleneck];

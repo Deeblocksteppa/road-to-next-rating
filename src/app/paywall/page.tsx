@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { PaywallView } from "@/components/paywall/PaywallView";
+import { hasCompletedRetest, isRetestResult } from "@/lib/retest-gate";
 import { loadRetestDirection } from "@/lib/retest-result";
 import { DEFAULT_RETURN, safeReturn } from "@/lib/safe-return";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +11,7 @@ const RETEST_PATH = /^\/retest\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}
 export default async function PaywallPage({
   searchParams,
 }: {
-  searchParams: { from?: string };
+  searchParams: { from?: string; for?: string };
 }) {
   const supabase = await createClient();
 
@@ -36,11 +37,35 @@ export default async function PaywallPage({
     redirect(returnTo.startsWith("/paywall") ? DEFAULT_RETURN : returnTo);
   }
 
-  // The pitch follows the score's actual direction: the re-test the player
-  // came from, else their latest. A player whose score just fell is never
-  // told they're improving.
+  // The pitch says what the player came for.
+  //   - From a re-test's result (a lapsed subscriber's old one), or from
+  //     Progress once a re-test exists: the score's actual direction, so a
+  //     player whose score fell is never told they're improving. Only for a
+  //     real re-test: a retake of the assessment also leaves two readings,
+  //     and their difference is not a re-test result to sell on.
+  //   - From a re-test they can't take (`for=retest`): the re-test.
+  //   - Everything else (a blocked session, the plan's line, Settings): the
+  //     Full program's sessions.
+  // A failed read only costs the tailored headline.
   const retestId = RETEST_PATH.exec(returnTo)?.[1] ?? null;
-  const reading = await loadRetestDirection(supabase, user.id, retestId);
+  let reading: Awaited<ReturnType<typeof loadRetestDirection>> = null;
+  try {
+    if (retestId) {
+      if (await isRetestResult(supabase, user.id, retestId)) {
+        reading = await loadRetestDirection(supabase, user.id, retestId);
+      }
+    } else if (returnTo.startsWith("/progress") && (await hasCompletedRetest(supabase, user.id))) {
+      reading = await loadRetestDirection(supabase, user.id, null);
+    }
+  } catch (error) {
+    console.error("paywall: could not read the re-test direction", error);
+  }
 
-  return <PaywallView returnTo={returnTo} reading={reading} />;
+  return (
+    <PaywallView
+      returnTo={returnTo}
+      reading={reading}
+      pitch={searchParams.for === "retest" ? "retest" : "sessions"}
+    />
+  );
 }

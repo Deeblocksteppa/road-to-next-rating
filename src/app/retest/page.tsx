@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { RetestFlow } from "@/components/retest/RetestFlow";
+import { paywallHref } from "@/components/session/SessionGate";
 import { hasActiveSubscription, isRetestOpen } from "@/lib/retest-gate";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,7 +29,7 @@ export default async function RetestPage() {
   }
 
   if (!(await hasActiveSubscription(supabase, user.id))) {
-    redirect("/paywall?from=/plan");
+    redirect(paywallHref("/plan", "retest"));
   }
 
   return <RetestFlow />;
