@@ -23,7 +23,7 @@ import {
   soAreFreeSessionsLine,
 } from "./session-plan";
 import { recapGate, sessionAccessFrom } from "./session-gate";
-import { lastResultBefore } from "./session-recap";
+import { lastResultBefore, lastSessionOf } from "./session-recap";
 
 let pass = 0;
 let fail = 0;
@@ -229,8 +229,34 @@ eq("LAST, with no sitting now", lastResultBefore(scoredHistory, at("2026-11-28T1
 eq("LAST, nothing before the sitting", lastResultBefore(scoredHistory, at("2026-11-24T17:00:00Z")), null);
 eq("LAST, no history", lastResultBefore([], at("2026-11-28T10:00:00Z")), null);
 
+// A blocked player's Home: the last session, and which rows need their own date.
+eq(
+  "last session: both drills in one sitting, rows carry no date",
+  lastSessionOf({
+    a: { result: 6, completedAt: "2026-11-25T23:50:00Z" },
+    b: { result: 7, completedAt: "2026-11-26T00:10:00Z" },
+  }),
+  { at: "2026-11-25T23:50:00Z", rows: { a: { result: 6, at: null }, b: { result: 7, at: null } } }
+);
+eq(
+  "last session: a drill last logged in an earlier sitting keeps its date",
+  lastSessionOf({
+    a: { result: 6, completedAt: "2026-11-25T18:00:00Z" },
+    b: { result: 4, completedAt: "2026-11-20T18:00:00Z" },
+  }),
+  {
+    at: "2026-11-25T18:00:00Z",
+    rows: { a: { result: 6, at: null }, b: { result: 4, at: "2026-11-20T18:00:00Z" } },
+  }
+);
+eq("last session: one drill only", lastSessionOf({ a: { result: 3, completedAt: "2026-11-25T18:00:00Z" } }), {
+  at: "2026-11-25T18:00:00Z",
+  rows: { a: { result: 3, at: null } },
+});
+eq("last session: nothing scored", lastSessionOf({}), null);
+
 // The recap's gate.
-const gate = (subscribed: boolean, done: number, known = true, free?: number) =>
+const gate =(subscribed: boolean, done: number, known = true, free?: number) =>
   recapGate({ subscribed, sessionsCompleted: done, known }, free);
 eq("free, session just logged: the gate, with the count", gate(false, 1), { sessionsCompleted: 1 });
 eq("free, nothing finished yet: no gate", gate(false, 0), null);

@@ -84,6 +84,15 @@ export function freeSessionsGateLine(n: number = FREE_SESSIONS): string {
     : `Your ${n} free sessions are done. The Full program is every session after them, and your re-test.`;
 }
 
+/**
+ * The same place on Home and the plan, for a player whose subscription has
+ * ended (`subscriptionHasEnded`): they are past the free session, so "your
+ * free session is done" is not what changed for them. The owner's wording
+ * (design check, 2026-11-28).
+ */
+export const SUBSCRIPTION_ENDED_GATE_LINE =
+  "Your subscription has ended. The Full program is every session, and your re-test.";
+
 /** "first", "second" … "tenth", then "11th", "22nd". */
 export function ordinalWord(n: number): string {
   const words = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];

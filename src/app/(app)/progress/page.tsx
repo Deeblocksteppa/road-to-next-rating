@@ -22,7 +22,6 @@ import {
   buildReadinessSeries,
   monthDay,
   pickSessionSeries,
-  shortDate,
   weeksBetween,
 } from "@/lib/progress";
 import { createClient } from "@/lib/supabase/server";
@@ -172,8 +171,8 @@ export default async function ProgressPage() {
       series: buildReadinessSeries(diags),
       weeksSpan: weeksBetween(first.created_at, last.created_at),
       totalChange: (last.readiness ?? 0) - (first.readiness ?? 0),
-      startLabel: shortDate(first.created_at),
-      endLabel: shortDate(last.created_at),
+      startAt: first.created_at,
+      endAt: last.created_at,
       sessions,
       history: buildHistoryRows(diags, plans),
       streak: await getWeeklyStreak(supabase, drillsPerSession),

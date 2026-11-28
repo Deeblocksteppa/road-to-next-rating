@@ -5,13 +5,13 @@ import { useState } from "react";
 
 import { SkillTitle } from "@/components/diagnosis/SkillTitle";
 import { DrillRow } from "@/components/plan/DrillRow";
-import { SessionGate, paywallHref } from "@/components/session/SessionGate";
+import { FreeDealLine, SessionGate } from "@/components/session/SessionGate";
 import { ReadingRows } from "@/components/ui/reading-rows";
 import { AUTH_ERRORS } from "@/lib/auth-errors";
 import { SKILL_TITLES } from "@/lib/diagnoses";
 import type { Drill } from "@/lib/drills";
 import type { TodayLogEntry, WeeklyProgress } from "@/lib/drill-sessions";
-import { SESSIONS_PER_WEEK, freeAccountLine, freeSessionsPhrase, sessionMinutes } from "@/lib/session-plan";
+import { SESSIONS_PER_WEEK, freeAccountLine, sessionMinutes } from "@/lib/session-plan";
 import type { SkillId } from "@/lib/types";
 import { planStatusLine, type WeekContext } from "@/lib/week-status";
 
@@ -57,6 +57,13 @@ interface MemberContext {
    * never "Start session" and never a line about the next session.
    */
   blocked: boolean;
+  /** Blocked because a subscription ended (`subscriptionHasEnded`): the gate line says so. */
+  subscriptionEnded: boolean;
+  /**
+   * Show the THIS WEEK row. False for a player without a subscription: two
+   * sessions a week is a count they can't reach, before the gate or after.
+   */
+  showWeek: boolean;
   /**
    * No subscription and free sessions still left: the one quiet line under
    * the action that states the deal, with a link to the paywall.
@@ -133,7 +140,7 @@ export function PlanView({
       label: "Session",
       value: `${sessionMinutes(drills)} min · ${drills.length === 2 ? "both" : "all"} drills`,
     },
-    ...(member
+    ...(member?.showWeek
       ? [{ label: "This week", value: `${member.weekly.completed} of ${member.weekly.total} sessions` }]
       : []),
     { label: "Re-test", value: retestWhen },
@@ -217,7 +224,7 @@ export function PlanView({
           {inProgress ? "Continue session" : "Start session"}
         </Link>
       )}
-      {member && blocked && drills.length > 0 && <SessionGate from="/plan" />}
+      {member && blocked && drills.length > 0 && <SessionGate from="/plan" ended={member.subscriptionEnded} />}
       {member && !blocked && !canStart && drills.length > 0 && (
         <p role="status" className="text-pretty text-[16px] leading-[1.6] text-ink">
           {planStatusLine(member.week, member.weekly, todayComplete, member.loggedToday)}
@@ -225,18 +232,7 @@ export function PlanView({
       )}
       {member && member.showDeal && !blocked && drills.length > 0 && (
         // The deal, stated once and quietly while the free allowance lasts.
-        // Text with an inline link (its tap area widened, not its line), not
-        // a second button: the action above keeps the screen's one accent.
-        <p className="-mt-3 text-pretty text-[16px] leading-[1.6] text-ink-2">
-          {freeSessionsPhrase()} free. The rest is the{" "}
-          <Link
-            href={paywallHref("/plan")}
-            className="relative whitespace-nowrap text-ink underline decoration-line-hover underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']"
-          >
-            Full program
-          </Link>
-          .
-        </p>
+        <FreeDealLine from="/plan" className="-mt-3" />
       )}
 
       {/* ── What goes with the drills: one sentence each ── */}

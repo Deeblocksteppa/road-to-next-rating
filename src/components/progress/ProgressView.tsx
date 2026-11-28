@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { RetestOpen } from "@/components/retest/RetestOpen";
+import { LocalDay } from "@/components/ui/LocalDay";
 import { LockedCard } from "@/components/ui/locked-card";
 import type { HistoryRow, ReadinessPoint, SessionSeries } from "@/lib/progress";
 import { retestHref } from "@/lib/retest-view";
@@ -15,8 +16,9 @@ interface ChartData {
   series: ReadinessPoint[];
   weeksSpan: number;
   totalChange: number;
-  startLabel: string;
-  endLabel: string;
+  /** ISO times of the first and latest readings: the chart's two ends. */
+  startAt: string;
+  endAt: string;
   /** Practice series under the readiness line; absent when < 2 scored sessions. */
   sessions?: SessionSeries | null;
 }
@@ -231,8 +233,12 @@ function FullState({
           <ReadinessChart points={data.series} muted={retestOpen} />
         </div>
         <div className="mt-3 flex justify-between font-mono text-[11px] uppercase tabular-nums tracking-[0.1em] text-ink-3">
-          <span>{data.startLabel}</span>
-          <span>{data.endLabel}</span>
+          <span>
+            <LocalDay iso={data.startAt} />
+          </span>
+          <span>
+            <LocalDay iso={data.endAt} />
+          </span>
         </div>
       </section>
 
@@ -448,7 +454,7 @@ function HistoryContent({ rows }: { rows: HistoryRow[] }) {
               <div className="flex flex-col gap-1">
                 <span className="text-[16px] font-semibold leading-[1.3]">{row.label}</span>
                 <span className="font-mono text-[11px] uppercase tabular-nums tracking-[0.1em] text-ink-3">
-                  {row.dateLabel}
+                  <LocalDay iso={row.at} />
                 </span>
               </div>
               <span className="flex items-baseline gap-3">
@@ -470,7 +476,7 @@ function HistoryContent({ rows }: { rows: HistoryRow[] }) {
               {row.id && i > 0 ? (
                 <Link
                   href={retestHref(row.id)}
-                  aria-label={`${row.label}, ${row.dateLabel}: readiness ${row.score}. See the breakdown`}
+                  aria-label={`${row.label}: readiness ${row.score}. See the breakdown`}
                   className="-mx-2 flex items-center justify-between gap-4 rounded-lg px-2 py-4 transition-colors hover:bg-[#17171A]"
                 >
                   {body}

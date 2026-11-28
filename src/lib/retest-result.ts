@@ -2,9 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { computeDiagnosisDelta, parseStoredSkillScores, type SkillDelta } from "@/lib/delta";
 import { scoreSkills } from "@/lib/engine";
-import { monthDay } from "@/lib/progress";
 import { QUESTIONS } from "@/lib/questions";
 import { readinessFromScores, readinessOfRow } from "@/lib/readiness";
+import { isRetestResult } from "@/lib/retest-gate";
 import {
   directionOf,
   type Direction,
@@ -138,7 +138,7 @@ async function isPaidUser(supabase: SupabaseClient, userId: string): Promise<boo
  * Every re-test is already stored as a `diagnoses` row, and the rows carry
  * enough to rebuild the comparison, so the result screen can be reopened at
  * any time — nothing about it lives only in the browser tab that took the
- * re-test. Returns `null` when the diagnosis isn't the signed-in player's.
+ * re-test. Returns `null` when the diagnosis isn't the signed-in player's, or is a retake's and the viewer has no subscription (below).
  *
  * The tier decision is made here, on the server: a free viewer gets the
  * readiness comparison and the trained skill's before and after (free for
@@ -162,6 +162,15 @@ export async function loadRetestView(
   const current = diagnoses[index];
   const previous = index > 0 ? diagnoses[index - 1] : null;
   const isPaid = await isPaidUser(supabase, userId);
+
+  // A comparison is a re-test's result, and the re-test needs a subscription.
+  // A signed-in retake of the assessment also leaves a second diagnosis, and
+  // opened here it would read as a re-test, before and after included. So a
+  // viewer without a subscription gets a comparison only for a diagnosis a
+  // re-test made (`isRetestResult`): a lapsed subscriber's old results stay
+  // open, a retake's does not. Nothing is loaded for it. The baseline (no
+  // reading before it, nothing to compare) is not affected.
+  if (previous && !isPaid && !(await isRetestResult(supabase, userId, current.id))) return null;
 
   let comparison: RetestView["comparison"] = null;
   let skills: RetestView["skills"] = null;
@@ -209,7 +218,7 @@ export async function loadRetestView(
   return {
     diagnosisId: current.id,
     readiness: readinessOfRow(current) ?? 0,
-    takenOn: monthDay(current.created_at),
+    takenAt: current.created_at,
     isLatest: index === diagnoses.length - 1,
     comparison,
     skills,

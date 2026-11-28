@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { LocalDay } from "@/components/ui/LocalDay";
 import { LockedCard } from "@/components/ui/locked-card";
 import { SKILL_LABELS, SKILL_TITLES } from "@/lib/diagnoses";
 import type { SkillDelta } from "@/lib/delta";
@@ -93,7 +94,14 @@ export function DeltaScreen({ view }: { view: RetestView }) {
 
         <div className="flex flex-col gap-3">
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-ink-3">
-            {view.isLatest ? "Re-test complete" : `Re-test · ${view.takenOn}`}
+            {view.isLatest ? (
+              "Re-test complete"
+            ) : (
+              <>
+                Re-test
+                <LocalDay iso={view.takenAt} prefix=" · " />
+              </>
+            )}
           </p>
           <h1 className="text-balance font-display text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em]">
             {HEADLINES[direction]}
@@ -238,7 +246,14 @@ function BaselineScreen({ view }: { view: RetestView }) {
 
         <div className="flex flex-col gap-3">
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-ink-3">
-            {view.isLatest ? "Re-test complete" : `Reading · ${view.takenOn}`}
+            {view.isLatest ? (
+              "Re-test complete"
+            ) : (
+              <>
+                Reading
+                <LocalDay iso={view.takenAt} prefix=" · " />
+              </>
+            )}
           </p>
           <h1 className="font-display text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em]">
             Your baseline is set.

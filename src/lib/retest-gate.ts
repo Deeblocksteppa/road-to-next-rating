@@ -55,6 +55,35 @@ export async function hasCompletedRetest(supabase: SupabaseClient, userId: strin
 }
 
 /**
+ * Whether a diagnosis is a re-test's result: the player owns a plan made for
+ * it by a re-test (`source_plan_id` set; `saveRetest` writes that plan with
+ * the diagnosis). A signed-in retake of the assessment makes a diagnosis and
+ * a plan too, but its plan has no source.
+ *
+ * Used to keep a retake from being read as a re-test result by a player
+ * without a subscription (`loadRetestView`). Not an entitlement: a plan row
+ * and its `source_plan_id` can be written by the player's own client through
+ * the API, so this stops the typed URL, not a forged row. Closing that needs
+ * a column only the server can write (`docs/STATUS.md`, backlog). Throws on a
+ * failed read.
+ */
+export async function isRetestResult(
+  supabase: SupabaseClient,
+  userId: string,
+  diagnosisId: string
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("plans")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("diagnosis_id", diagnosisId)
+    .not("source_plan_id", "is", null)
+    .limit(1);
+  if (error) throw error;
+  return (data?.length ?? 0) > 0;
+}
+
+/**
  * Whether the account has an active subscription
  * (`profiles.subscription_status`, written only by the server). The re-test
  * needs one: `saveRetest` refuses without it and `/retest` redirects to the

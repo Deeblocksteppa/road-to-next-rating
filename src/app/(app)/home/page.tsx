@@ -10,7 +10,6 @@ import { RetestOpen } from "@/components/retest/RetestOpen";
 import { SKILL_LABELS, SKILL_TITLES } from "@/lib/diagnoses";
 import { SkillTitle } from "@/components/diagnosis/SkillTitle";
 import { diagnose } from "@/lib/engine";
-import { monthDay } from "@/lib/date-format";
 import {
   getScoredSessionsByDrill,
   getSittingLog,
@@ -19,8 +18,10 @@ import {
 } from "@/lib/drill-sessions";
 import { loadPlanDrills } from "@/lib/plan-drills";
 import { getPlanTimeline } from "@/lib/plan-timeline";
+import { FreeDealLine } from "@/components/session/SessionGate";
 import { getSessionAccess } from "@/lib/session-gate";
-import { lastResultBefore } from "@/lib/session-recap";
+import { lastResultBefore, lastSessionOf } from "@/lib/session-recap";
+import { subscriptionHasEnded } from "@/lib/subscription-ended";
 import { createClient } from "@/lib/supabase/server";
 import type { AnswerMap, SkillId } from "@/lib/types";
 import { homeCaption, weekContext } from "@/lib/week-status";
@@ -57,18 +58,9 @@ export default async function HomePage({
 
   const planDrills = plan ? await loadPlanDrills(supabase, plan) : [];
 
-  const [weekly, sitting, scored, access] = await Promise.all([
+  const [weekly, sitting, access] = await Promise.all([
     plan ? getWeeklyProgress(supabase, plan.id, planDrills.length) : { completed: 0, total: 0 },
     plan ? getSittingLog(supabase, plan.id) : { log: [], startedAt: null },
-    // Only feeds the rows' "LAST" label: a failed read drops the label, it
-    // does not take Home down.
-    getScoredSessionsByDrill(
-      supabase,
-      planDrills.map((d) => d.id)
-    ).catch((error) => {
-      console.error("home: could not read drill history", error);
-      return new Map<string, { completedAt: string; resultValue: number }[]>();
-    }),
     getSessionAccess(supabase, user.id),
   ]);
   const todayLog = sitting.log;
@@ -78,16 +70,37 @@ export default async function HomePage({
   // Only on a known answer; if the profile couldn't be read the start button
   // shows and the database decides.
   const blocked = access.known && !access.canLog;
+  // No subscription, free sessions still left: the deal is stated under the
+  // start button, and the week's count (a subscriber's target) is not shown.
+  const showDeal = access.known && !access.subscribed && access.freeLeft > 0;
+  const showWeek = !access.known || access.subscribed;
 
-  // Each drill's last number from before this sitting, so a session's results
-  // are still on Home after its day ("LAST · 7/10 · NOV 24"). The player's
-  // own logs, for every tier.
+  // Only a blocked player needs these two. The last session's numbers, so
+  // the session they did is still on Home after its day: a failed read drops
+  // them, it does not take Home down. And whether a subscription ended, which
+  // changes the gate's wording only.
+  type Scored = Map<string, { completedAt: string; resultValue: number }[]>;
+  const [scored, ended]: [Scored, boolean] = blocked
+    ? await Promise.all([
+        getScoredSessionsByDrill(
+          supabase,
+          planDrills.map((d) => d.id)
+        ).catch((error): Scored => {
+          console.error("home: could not read drill history", error);
+          return new Map();
+        }),
+        subscriptionHasEnded(supabase, user.id, access),
+      ])
+    : [new Map(), false];
+
+  // Each drill's last number from before this sitting. The player's own logs.
   const sittingStart = sitting.startedAt ? new Date(sitting.startedAt) : new Date();
-  const lastByDrill: Record<string, { result: number; dateLabel: string }> = {};
+  const lastByDrill: Record<string, { result: number; completedAt: string }> = {};
   for (const d of planDrills) {
     const last = lastResultBefore(scored.get(d.id) ?? [], sittingStart);
-    if (last) lastByDrill[d.id] = { result: last.result, dateLabel: monthDay(new Date(last.completedAt)) };
+    if (last) lastByDrill[d.id] = last;
   }
+  const lastSession = blocked ? lastSessionOf(lastByDrill) : null;
 
   const timeline =
     plan && plan.retest_date
@@ -129,8 +142,9 @@ export default async function HomePage({
   // where there is no next week of sessions) the re-test date.
   // A blocked player gets none of these: each promises a session or counts
   // down to a re-test that needs a subscription. The gate line under the
-  // drills (`TodaySession`) says what is true instead.
-  const caption = blocked
+  // drills (`TodaySession`) says what is true instead. Nor does a player on
+  // the free allowance: the line under their button is the deal.
+  const caption = blocked || showDeal
     ? null
     : homeCaption(
         weekContext((plan?.retest_date as string | null) ?? null),
@@ -195,9 +209,13 @@ export default async function HomePage({
             weekComplete={weekComplete}
             weekly={weekly}
             secondary={retestOpen}
+            showWeek={showWeek}
             blocked={blocked}
-            lastByDrill={lastByDrill}
+            ended={ended}
+            lastSession={lastSession}
           />
+
+          {showDeal && <FreeDealLine from="/home" className="-mt-2 pb-1" />}
 
           {caption && (
             // Sentence case in the body voice: at four to eight words, spaced

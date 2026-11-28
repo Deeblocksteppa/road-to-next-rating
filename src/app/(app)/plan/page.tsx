@@ -12,6 +12,7 @@ import { getPlanTimeline } from "@/lib/plan-timeline";
 import { getSessionAccess } from "@/lib/session-gate";
 import { inGameRuleFor, retestGoalFor } from "@/lib/roadmap";
 import { PLAN_WEEKS } from "@/lib/session-plan";
+import { subscriptionHasEnded } from "@/lib/subscription-ended";
 import { createClient } from "@/lib/supabase/server";
 import type { AnswerMap, SkillId } from "@/lib/types";
 import { weekContext } from "@/lib/week-status";
@@ -74,6 +75,12 @@ export default async function PlanPage({
     getSessionAccess(supabase, user.id),
   ]);
 
+  // Only on a known answer: if the profile couldn't be read, the start button
+  // shows, no deal is stated, and the database decides.
+  const blocked = access.known && !access.canLog;
+  // Wording only: a blocked player whose subscription ended reads that.
+  const ended = blocked ? await subscriptionHasEnded(supabase, user.id, access) : false;
+
   const timeline =
     plan && plan.retest_date ? getPlanTimeline(plan.created_at, plan.retest_date) : null;
   const retestOpen = timeline !== null && timeline.daysUntilRetest <= 0;
@@ -135,10 +142,11 @@ export default async function PlanPage({
               weekly,
               week: weekContext(plan.retest_date),
               loggedToday: loggedThisUtcDay(todayLog),
-              // Only on a known answer: if the profile couldn't be read, the
-              // start button shows, no deal is stated, and the database decides.
-              blocked: access.known && !access.canLog,
+              blocked,
+              subscriptionEnded: ended,
               showDeal: access.known && !access.subscribed && access.freeLeft > 0,
+              // Two sessions a week is a subscriber's target.
+              showWeek: !access.known || access.subscribed,
             }}
           />
         </div>

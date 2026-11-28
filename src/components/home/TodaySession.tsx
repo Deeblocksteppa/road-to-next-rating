@@ -2,9 +2,11 @@ import Link from "next/link";
 
 import { DrillRow } from "@/components/plan/DrillRow";
 import { SessionGate } from "@/components/session/SessionGate";
+import { LocalDay } from "@/components/ui/LocalDay";
 import type { Drill } from "@/lib/drills";
 import type { TodayLogEntry } from "@/lib/drill-sessions";
 import { sessionMinutes, sessionShape } from "@/lib/session-plan";
+import type { LastSession } from "@/lib/session-recap";
 
 /**
  * Where today's session stands, derived once so the card, the button and the
@@ -34,20 +36,24 @@ export function todayState(drills: Drill[], completedToday: string[], weekComple
  * today's session · 10 MIN" rather than offering the full 25 again.
  *
  * Under the label, the week's count in words: "1 of 2 sessions this week".
- * It counts sessions, not today's drills, and says so. Each drill is the
- * plan's own row (`DrillRow`): the name, and under it its minutes and who it
- * needs ("15 MIN · SOLO · WALL"), or "TODAY · 7/10" once it is logged. Here
- * the rows are not links: the button is the one way on.
+ * It counts sessions, not today's drills, and says so. Only a subscriber
+ * sees it (`showWeek`): two a week is a target no one else can reach. Each
+ * drill is the plan's own row (`DrillRow`): the name, and under it its
+ * minutes and who it needs ("15 MIN · SOLO · WALL"), or "TODAY · 7/10" once
+ * it is logged. Here the rows are not links: the button is the one way on.
  *
  * Accent: the button, when it is live and nothing else on the screen is the
  * main action. Otherwise (re-test open, or nothing left to start today)
  * nothing here is optic.
  *
- * A drill not logged in the current sitting shows its last number and date
- * ("LAST · 7/10 · NOV 24"), for every tier, so a session's results outlive
- * its day. For a player whose next log would be refused (`blocked`), the
- * start button and the week's count give way to `SessionGate`: the gate line
- * and a link to the paywall, with the drill rows still above it.
+ * A player whose next log would be refused (`blocked`) is never offered a
+ * session, and nothing here is disabled or ticked off for them either:
+ *   - the day of their session: "TODAY · DONE", the scored rows, then
+ *     `SessionGate` (the gate line and a link to the paywall);
+ *   - later days: "LAST SESSION · NOV 24" and each row's score ("6/10"), so
+ *     the session they did is still on the screen, then `SessionGate`;
+ *   - with nothing logged to show: the session's shape and the plain rows.
+ * The week plays no part in what a blocked player sees.
  *
  * Presentational (the page does the querying) so its states can be rendered
  * and checked without a signed-in account.
@@ -58,8 +64,10 @@ export function TodaySession({
   weekComplete,
   weekly,
   secondary = false,
+  showWeek = true,
   blocked = false,
-  lastByDrill = {},
+  ended = false,
+  lastSession = null,
 }: {
   drills: Drill[];
   /** The drills already logged today, each with the number it was logged with. */
@@ -70,53 +78,64 @@ export function TodaySession({
   weekly: { completed: number; total: number };
   /** Something else on the screen is the main action (an open re-test). */
   secondary?: boolean;
+  /** Show the week's count. False for a player without a subscription. */
+  showWeek?: boolean;
   /**
    * A new drill log would be refused: no subscription and no free sessions
-   * left (`getSessionAccess`). Nothing here then offers a session: the start
-   * button gives way to the gate line and a link to the paywall, and the
-   * week's count goes, since it is a target this player can't reach.
+   * left (`getSessionAccess`). Nothing here then offers a session.
    */
   blocked?: boolean;
-  /** Each drill's last scored log from before this sitting, for "LAST · 7/10 · NOV 24". Every tier. */
-  lastByDrill?: Record<string, { result: number; dateLabel: string }>;
+  /** Blocked because a subscription ended, not because the free session is used: the gate says so. */
+  ended?: boolean;
+  /** The last session and each drill's number in it. Passed only for a blocked player. */
+  lastSession?: LastSession | null;
 }) {
   const logged = new Map(todayLog.map((e) => [e.drillId, e.result]));
-  const { remaining, todayDone, startedToday, allDone } = todayState(
-    drills,
-    Array.from(logged.keys()),
-    weekComplete
-  );
+  const state = todayState(drills, Array.from(logged.keys()), weekComplete);
+  const { remaining, todayDone, startedToday } = state;
+  // The week's target doesn't apply to a blocked player.
+  const allDone = state.allDone && !blocked;
   const minutesLeft = sessionMinutes(remaining);
   const buttonIsAccent = !(allDone || todayDone) && !secondary;
+  // A blocked player with nothing logged in this sitting: the last session's
+  // numbers, when there are any.
+  const showLast = blocked && !todayDone && !startedToday ? lastSession : null;
 
   return (
     <>
       <section className="flex flex-col">
         <div className="flex flex-col gap-1.5 pb-3">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">
-            {allDone
-              ? "This week · done"
-              : todayDone
-                ? "Today · done"
-                : blocked
-                  ? `Session · ${sessionShape(drills)}`
-                  : `Today · ${sessionShape(drills)}`}
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] tabular-nums text-ink-3">
+            {allDone ? (
+              "This week · done"
+            ) : todayDone ? (
+              "Today · done"
+            ) : showLast ? (
+              <>
+                Last session
+                <LocalDay iso={showLast.at} prefix=" · " />
+              </>
+            ) : blocked ? (
+              `Session · ${sessionShape(drills)}`
+            ) : (
+              `Today · ${sessionShape(drills)}`
+            )}
           </p>
-          {weekly.total > 0 && !blocked && (
+          {weekly.total > 0 && showWeek && !blocked && (
             <p className="text-[16px] leading-[1.5] tabular-nums text-ink-2">
               {weekly.completed} of {weekly.total} sessions this week
             </p>
           )}
         </div>
 
-        {drills.length > 0 && (!allDone || blocked) && (
+        {drills.length > 0 && !allDone && (
           <ul className="border-b border-line">
             {drills.map((drill) => (
               <DrillRow
                 key={drill.id}
                 drill={drill}
                 loggedToday={logged.has(drill.id) ? { result: logged.get(drill.id) ?? null } : null}
-                last={lastByDrill[drill.id] ?? null}
+                last={showLast?.rows[drill.id] ?? null}
               />
             ))}
           </ul>
@@ -125,8 +144,10 @@ export function TodaySession({
 
       <div className="flex-1" />
 
-      {blocked && !(allDone || todayDone) ? (
-        <SessionGate from="/home" />
+      {blocked ? (
+        // Never a button, live or disabled: the line that says where things
+        // stand, and the one link onward.
+        <SessionGate from="/home" ended={ended} />
       ) : allDone || todayDone ? (
         <button
           type="button"
@@ -136,13 +157,7 @@ export function TodaySession({
           {allDone ? "All sessions done this week" : "Today's session done"}
           <span aria-hidden="true">✓</span>
         </button>
-      ) : null}
-
-      {/* Today's session is done and the next one would be refused: the gate
-          line where the "next session" caption would be. */}
-      {blocked && (allDone || todayDone) && <SessionGate from="/home" />}
-
-      {blocked || allDone || todayDone ? null : (
+      ) : (
         <Link
           href="/session"
           className={`flex h-14 w-full items-center justify-center gap-2.5 rounded-lg text-[15px] font-semibold transition-colors active:scale-[0.98] ${

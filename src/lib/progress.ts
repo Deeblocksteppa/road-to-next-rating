@@ -13,7 +13,8 @@ export interface HistoryRow {
   /** The diagnosis behind the row — opens its result at `/retest/[id]`. */
   id: string | null;
   label: string;
-  dateLabel: string;
+  /** When the reading was taken, as an ISO time. Shown as a day in the reader's own zone. */
+  at: string;
   score: number;
   delta: number | null; // null for the baseline row
 }
@@ -151,7 +152,7 @@ export function buildHistoryRows(
     return {
       id: d.id ?? null,
       label,
-      dateLabel: shortDate(d.created_at),
+      at: d.created_at,
       score: d.readiness ?? 0,
       delta: i === 0 ? null : (d.readiness ?? 0) - (diags[i - 1].readiness ?? 0),
     };

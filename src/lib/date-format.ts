@@ -19,7 +19,17 @@ export function fullDate(iso: string): string {
   });
 }
 
-/** "Jul 28" — for near-term dates like next week's unlock. */
+/**
+ * "Jul 28" in the zone of whoever runs it. In the browser that is the
+ * reader's own zone (`LocalDay`); on the server it would be the server's, so
+ * don't call it there. Empty for a timestamp that doesn't parse.
+ */
+export function localMonthDay(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : `${MONTHS[d.getMonth()]} ${d.getDate()}`;
+}
+
+/** "Jul 28" — for near-term dates like next week's unlock. A calendar date, read in UTC. */
 export function monthDay(d: Date): string {
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
 }

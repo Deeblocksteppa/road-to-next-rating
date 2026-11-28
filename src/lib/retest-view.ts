@@ -42,8 +42,8 @@ export interface RetestView {
   diagnosisId: string;
   /** This reading's readiness. */
   readiness: number;
-  /** "Sep 20" — when this re-test was taken. */
-  takenOn: string;
+  /** When this re-test was taken, as an ISO time. Shown as a day in the reader's own zone (`LocalDay`). */
+  takenAt: string;
   /** Whether this is the player's most recent diagnosis (a fresh result) or an older one opened from history. */
   isLatest: boolean;
   /**

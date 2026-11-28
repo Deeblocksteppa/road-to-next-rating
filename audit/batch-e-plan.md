@@ -472,6 +472,11 @@ How to read the result:
 
 ## 12. Terms, Privacy and Refunds: every sentence that changes
 
+**Read and approved by the parent (KC, 2026-11-28).** Phase 11 uses the approved wording, and the effective date on all three pages (T8) is the deploy date. Two choices came with the approval and are **not recorded yet**: KC's message carried both as unfilled placeholders, and phase 11 is on hold (KC, 2026-11-28: "Do not build phase 11 (legal) yet"), so they are asked again before it is built:
+
+- **"First" wording** in T2, T4 and P3: generic, or "your first session" as the table has it (note 1 below).
+- **T6, the added Terms promise sentence:** keep or drop (note 2 below).
+
 For the parent to read. Left is the text on the site today, right is the proposed text. Nothing here is final until read. Three kinds of change: **Needed** (the old sentence would be false or would leave out what is now paid), **Added** (a new sentence), and **Wording** (true either way; "paid plan" becomes "subscription" so one word means one thing, now that the training plan is free to view and the word "plan" would otherwise mean both).
 
 The new text names no product ("Full program" appears nowhere in it), per decision 11, and says nothing about a four-skill breakdown, per decision 12.
