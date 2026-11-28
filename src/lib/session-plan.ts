@@ -152,6 +152,21 @@ export function fullProgramSessionsLine(
     : `Sessions ${from} to ${total} are part of the Full program.`;
 }
 
+/**
+ * Row 23, the landing's pricing body: "No card to start. You get the
+ * diagnosis, the whole plan and one guided session free. The Full program is
+ * every session after it, and the re-test."
+ */
+export function landingPricingBody(n: number = FREE_SESSIONS): string {
+  const free = n === 1 ? "one guided session" : `${n} guided sessions`;
+  return `No card to start. You get the diagnosis, the whole plan and ${free} free. The Full program is every session after ${n === 1 ? "it" : "them"}, and the re-test.`;
+}
+
+/** Row 28, on the landing's paid card: where the offer is made. */
+export function offeredInAppLine(n: number = FREE_SESSIONS): string {
+  return `Offered inside the app, on your plan and after your ${freeSessionsNoun(n)}.`;
+}
+
 /** Row 22, the landing's pricing heading, second sentence: "So is your first session." */
 export function soAreFreeSessionsLine(n: number = FREE_SESSIONS): string {
   return n === 1 ? "So is your first session." : `So are your ${freeSessionsNoun(n)}.`;

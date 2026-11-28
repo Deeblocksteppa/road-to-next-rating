@@ -13,6 +13,8 @@ import {
   doneForNow,
   freeAccountLine,
   freeGuidedSessionsItem,
+  landingPricingBody,
+  offeredInAppLine,
   fullProgramSessionsLine,
   paidSessionsItem,
   freeSessionsGateLine,
@@ -100,6 +102,18 @@ eq("row 11, one left", fullProgramSessionsLine(5, 0), "Session 6 is part of the 
 eq("row 11, plan finished", fullProgramSessionsLine(6, 0), null);
 eq("row 11, past six", fullProgramSessionsLine(8, 0), null);
 eq("row 11, allowance of 2, day 0", fullProgramSessionsLine(0, 2), "Sessions 3 to 6 are part of the Full program.");
+eq(
+  "row 23, 1",
+  landingPricingBody(1),
+  "No card to start. You get the diagnosis, the whole plan and one guided session free. The Full program is every session after it, and the re-test."
+);
+eq(
+  "row 23, 2",
+  landingPricingBody(2),
+  "No card to start. You get the diagnosis, the whole plan and 2 guided sessions free. The Full program is every session after them, and the re-test."
+);
+eq("row 28, 1", offeredInAppLine(1), "Offered inside the app, on your plan and after your first session.");
+eq("row 28, 2", offeredInAppLine(2), "Offered inside the app, on your plan and after your first 2 sessions.");
 eq("row 22, 1", soAreFreeSessionsLine(1), "So is your first session.");
 eq("row 22, 2", soAreFreeSessionsLine(2), "So are your first 2 sessions.");
 

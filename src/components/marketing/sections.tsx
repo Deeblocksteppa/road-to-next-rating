@@ -3,6 +3,13 @@ import { LogoFull, Logo } from "@/components/brand/Logo";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/contact";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { QUESTIONS } from "@/lib/questions";
+import {
+  freeGuidedSessionsItem,
+  landingPricingBody,
+  offeredInAppLine,
+  paidSessionsItem,
+  soAreFreeSessionsLine,
+} from "@/lib/session-plan";
 import { BreakMark, BreakRule } from "./BreakRule";
 import { RiseIn } from "./RiseIn";
 import {
@@ -253,8 +260,8 @@ export function HowItWorks() {
           <RiseIn delay={80} className="mt-10 flex flex-col items-start md:mt-12">
             <ReadingCenterpiece />
             <Body className="mt-8 max-w-[44ch]">
-              Your skill and practice answers roll up into one readiness score. Re-test after
-              the plan and see how far it moved.
+              Your skill and practice answers roll up into one readiness score. With the Full
+              program, re-test after the plan and see how far it moved.
             </Body>
             <div className="mt-9 flex w-full flex-col items-start gap-3">
               <Cta href={START} className="w-full sm:w-auto">
@@ -344,7 +351,7 @@ export function Progress() {
           <SectionHeading>Re-test after three weeks. See what changed.</SectionHeading>
           <Body className="mt-4 max-w-[44ch]">
             Answer the same twelve questions again and see how your score moved. The next
-            gap becomes the next plan.
+            gap becomes the next plan. The re-test is part of the Full program.
           </Body>
         </RiseIn>
         <RiseIn delay={80}>
@@ -362,39 +369,48 @@ export function Progress() {
 
 /**
  * Every line below was checked against the code that gates it, not against
- * earlier copy. The facts, as of this writing:
+ * earlier copy. The facts, as of batch E:
  *
- *   – `/retest` and `submitRetest` have no subscription check: anyone can
- *     re-test, and every re-test retires the old plan and writes a new one.
- *     There is no "first plan"; every plan is free.
- *   – `recordDrillSession` has no subscription check either. Logging never
- *     runs out.
- *   – The Delta screen shows the headline score change (old → new, +N) and
- *     the trained skill's before and after to everyone, and locks only the
- *     other skills' rows. Progress shows the baseline readiness to
- *     everyone from the first day, and the current readiness and "+N since
- *     start" to everyone once there is a re-test; it locks the chart, the
- *     history list and the streak card.
- *   – The next bottleneck is diagnosed and planned for on every re-test
- *     regardless of tier, so it is not a paid feature and is not listed as
- *     one.
+ *   – Free, with no account: the assessment, the reveal and the whole plan
+ *     view, both read-only drill pages included (`/start`). None of it reads
+ *     a profile.
+ *   – Free, with a free account: `FREE_SESSIONS` guided sessions, counted
+ *     per account across every plan (`profiles.sessions_completed`). The
+ *     gate is in `log_drill_session`, where the log is written: a new drill
+ *     log is saved for an active subscription or while free sessions are
+ *     left, and for no one else. The numbers logged in a free session are
+ *     saved and stay.
+ *   – Free: the baseline readiness, on the reveal and on Progress from the
+ *     first day.
+ *   – Paid: every guided session after the free allowance (same gate).
+ *   – Paid: the re-test. `saveRetest` refuses without an active
+ *     subscription and `/retest` redirects to the paywall. Its result and
+ *     the plan it writes come only from it, so they are paid too.
+ *   – Paid: Progress's readiness chart, re-test history and weeks with both
+ *     sessions. `/progress` reads them only for a subscriber.
+ *   – After a subscription ends, the plan and the logged numbers stay
+ *     (PRODUCT.md, "Never locked"), which is what the caption says.
+ *   – The offer is made inside the app on the plan (and Home) while the free
+ *     session is unused, and under the recap of the free session. Not here:
+ *     no CTA on this page goes to the paywall or to Checkout.
  *
+ * The allowance is worded from the constant (`session-plan.ts`), never typed.
+ * No line mentions a four-skill breakdown on day 0: that is not built.
  * Nothing here says "always" or "forever": neither is a commitment the
  * product has made, and the copy should not make it on the product's behalf.
  */
 const FREE = [
   "The 12-question assessment and your diagnosis",
-  "A three-week plan, and a new one after every re-test",
-  "Guided sessions with drill demos and logging (free account)",
-  "Re-tests showing your new score and how your trained skill moved",
-  "Your current readiness",
+  "Your full three-week plan, with every drill page",
+  freeGuidedSessionsItem(),
+  "Your baseline readiness",
 ];
 
 const PAID = [
-  "How the other skills moved on each re-test",
-  "Your readiness chart across every re-test",
-  "Full re-test history",
-  "Weeks with both sessions",
+  paidSessionsItem(),
+  "The re-test after three weeks, and its result",
+  "The next plan, built from your re-test",
+  "Your readiness chart, re-test history and weeks with both sessions",
 ];
 
 function TierList({ items, tone }: { items: string[]; tone: "ink-1" | "ink-2" }) {
@@ -429,12 +445,8 @@ export function Pricing() {
   return (
     <Section id="pricing" className="border-t border-line-soft">
       <RiseIn className="max-w-[56ch]">
-        <SectionHeading>The diagnosis is free. So is every plan after it.</SectionHeading>
-        {/* "No card" is said here, once, for the whole section. */}
-        <Body className="mt-4">
-          No card to start. Everything you need to train stays free; paying adds the record
-          of what changed, skill by skill.
-        </Body>
+        <SectionHeading>The diagnosis is free. {soAreFreeSessionsLine()}</SectionHeading>
+        <Body className="mt-4">{landingPricingBody()}</Body>
       </RiseIn>
 
       {/*
@@ -450,7 +462,7 @@ export function Pricing() {
           <p className="mt-6 font-display text-[48px] font-extrabold leading-none tabular-nums text-ink">
             $0
           </p>
-          <p className="mt-3 text-[16px] leading-[1.5] text-ink-2">No trial clock.</p>
+          <p className="mt-3 text-[16px] leading-[1.5] text-ink-2">No card. No time limit.</p>
           <div className="mt-8">
             <TierList items={FREE} tone="ink-1" />
           </div>
@@ -463,7 +475,7 @@ export function Pricing() {
 
         <div className="flex flex-col rounded-2xl border border-line bg-surface p-6 md:p-8">
           <div className="flex items-center justify-between gap-4">
-            <TierName>The record</TierName>
+            <TierName>Full program</TierName>
             <span className="inline-flex shrink-0 items-center rounded-xs bg-optic px-[9px] py-[5px] font-mono text-[10px] uppercase leading-none tracking-[0.10em] text-optic-ink">
               Best value
             </span>
@@ -481,7 +493,7 @@ export function Pricing() {
             Or $7.99 a month, billed monthly.
           </p>
           <p className="mt-7 text-pretty text-[17px] font-semibold leading-[1.4] text-ink">
-            See how every skill moved, every re-test.
+            The whole three weeks, and the re-test that shows what changed.
           </p>
           <div className="mt-5">
             <TierList items={PAID} tone="ink-2" />
@@ -490,7 +502,7 @@ export function Pricing() {
             <div className="flex gap-3 border-t border-line pt-5">
               <BreakMark className="mt-1 shrink-0" />
               <p className="text-pretty text-[16px] leading-[1.5] text-ink-1">
-                Offered inside the app after a re-test, right beside the change it explains.
+                {offeredInAppLine()}
               </p>
             </div>
           </div>
@@ -499,7 +511,7 @@ export function Pricing() {
 
       <RiseIn delay={140} className="mt-8">
         <Caption className="text-center">
-          Cancel anytime. Cancelling stops billing and keeps the free tier.
+          Cancel anytime. Your plan and what you&apos;ve logged stay.
         </Caption>
       </RiseIn>
 
