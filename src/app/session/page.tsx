@@ -109,7 +109,13 @@ export default async function SessionPage() {
   if (remaining.length === 0 && planDrills.length > 0) {
     return (
       <main className="mx-auto flex min-h-app w-full max-w-md flex-col gap-6 bg-background px-6 py-8 text-ink">
-        <SessionCompleteScreen weekly={weekly} recap={recap} next={next} gate={recapGate(access)} />
+        <SessionCompleteScreen
+          weekly={weekly}
+          recap={recap}
+          next={next}
+          gate={recapGate(access)}
+          subscribed={!access.known || access.subscribed}
+        />
       </main>
     );
   }

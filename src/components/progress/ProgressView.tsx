@@ -36,6 +36,10 @@ export type ProgressViewData =
       sessionsDone: number;
       /** What the plan asks for in all: six. */
       sessionsTotal: number;
+      /** No subscription: "Sessions 2 to 6 are part of the Full program." Null for a subscriber. */
+      fullProgramLine: string | null;
+      /** No subscription: the RE-TEST row says the re-test comes with the Full program. */
+      retestNeedsProgram: boolean;
       /** The reading the plan was built from. Null only if the row has no scores. */
       baselineReadiness: number | null;
       /** Null when the plan has no retest_date: the row says "Not scheduled". */
@@ -43,7 +47,7 @@ export type ProgressViewData =
       /**
        * Subscribers only (null for free): weeks with both sessions, live
        * before any re-test. Its presence also adds the history empty state.
-       * Free players get the top block alone: nothing is offered before
+       * Free players get the top block alone: no locked card or button before
        * there is a re-test to show.
        */
       paidStreak: StreakData | null;
@@ -65,8 +69,11 @@ export type ProgressViewData =
 export function ProgressView({
   data,
   retestOpenFor = null,
+  retestLocked = false,
 }: {
   data: ProgressViewData;
+  /** No subscription: the re-test block says its date has come and leads to the paywall. */
+  retestLocked?: boolean;
   /**
    * The current plan's re-test is open: the in-sentence skill it tests
    * ("your third-shot drop"). Progress then leads with it in every state.
@@ -82,7 +89,14 @@ export function ProgressView({
 
       {/* Open re-test: the screen's main element and its one accent, in every
           state. Anything else that would be optic goes quiet under it. */}
-      {retestOpen && <RetestOpen variant="block" skillPhrase={retestOpenFor ?? undefined} />}
+      {retestOpen && (
+        <RetestOpen
+          variant="block"
+          skillPhrase={retestOpenFor ?? undefined}
+          locked={retestLocked}
+          from="/progress"
+        />
+      )}
 
       {data.kind === "empty" && <EmptyPrompt />}
       {data.kind === "day-one" && <DayOneState data={data} retestOpen={retestOpen} />}
@@ -135,6 +149,9 @@ function DayOneState({
             />
           ))}
         </div>
+        {data.fullProgramLine && (
+          <p className="text-pretty text-[16px] leading-[1.6] tabular-nums text-ink-2">{data.fullProgramLine}</p>
+        )}
       </section>
 
       <div className="flex flex-col">
@@ -170,7 +187,9 @@ function DayOneState({
                   </dd>
                 </dl>
                 <p className="text-pretty text-[16px] leading-[1.6] text-ink-2">
-                  Your re-test gives you a new score to compare with this one.
+                  {data.retestNeedsProgram
+                    ? "With the Full program, your re-test gives you a new score to compare with this one."
+                    : "Your re-test gives you a new score to compare with this one."}
                 </p>
               </div>
             )}

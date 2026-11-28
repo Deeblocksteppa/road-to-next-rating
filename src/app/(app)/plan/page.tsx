@@ -84,6 +84,9 @@ export default async function PlanPage({
   const timeline =
     plan && plan.retest_date ? getPlanTimeline(plan.created_at, plan.retest_date) : null;
   const retestOpen = timeline !== null && timeline.daysUntilRetest <= 0;
+  // The re-test needs a subscription: without one the banner says the date
+  // has come and leads to the paywall. Unknown answer: the ordinary banner.
+  const retestLocked = access.known && !access.subscribed;
 
   // The re-test goal for the third-shot drop is set from where the player
   // started, so it needs the answers behind the diagnosis.
@@ -113,7 +116,7 @@ export default async function PlanPage({
           holds the screen's accent; Start session goes secondary. */}
       {retestOpen && (
         <div className="pt-4">
-          <RetestOpen variant="banner" />
+          <RetestOpen variant="banner" locked={retestLocked} quiet={retestLocked && !blocked} from="/plan" />
         </div>
       )}
 
@@ -129,7 +132,7 @@ export default async function PlanPage({
             inGameRule={inGameRuleFor(bottleneck)}
             retestGoal={retestGoalFor(bottleneck, answers)}
             retestWhen={
-              retestOpen
+              retestOpen && !retestLocked
                 ? "Open now"
                 : plan.retest_date
                   ? monthDay(new Date(plan.retest_date))
@@ -144,6 +147,10 @@ export default async function PlanPage({
               loggedToday: loggedThisUtcDay(todayLog),
               blocked,
               subscriptionEnded: ended,
+              // Under a re-test the player can take, Start session is secondary.
+              startSecondary: retestOpen && !retestLocked,
+              // The locked banner above already makes the one offer.
+              hideGate: retestOpen && retestLocked,
               showDeal: access.known && !access.subscribed && access.freeLeft > 0,
               // Two sessions a week is a subscriber's target.
               showWeek: !access.known || access.subscribed,

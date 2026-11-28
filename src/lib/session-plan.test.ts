@@ -13,6 +13,7 @@ import {
   doneForNow,
   freeAccountLine,
   freeGuidedSessionsItem,
+  fullProgramSessionsLine,
   paidSessionsItem,
   freeSessionsGateLine,
   freeSessionsNoun,
@@ -91,6 +92,14 @@ eq("row 15, 1", paidSessionsItem(1, ", with your numbers saved"), "Every guided 
 eq("row 15, 2", paidSessionsItem(2, ", with your numbers saved"), "Every guided session after your first 2, with your numbers saved");
 eq("row 27, 1", paidSessionsItem(1), "Every guided session after your first");
 eq("row 27, 2", paidSessionsItem(2), "Every guided session after your first 2");
+eq("row 11, free day 0", fullProgramSessionsLine(0, 1), "Sessions 2 to 6 are part of the Full program.");
+eq("row 11, free session done", fullProgramSessionsLine(1, 0), "Sessions 2 to 6 are part of the Full program.");
+eq("row 11, free session used on an earlier plan", fullProgramSessionsLine(0, 0), "Sessions 1 to 6 are part of the Full program.");
+eq("row 11, lapsed after three", fullProgramSessionsLine(3, 0), "Sessions 4 to 6 are part of the Full program.");
+eq("row 11, one left", fullProgramSessionsLine(5, 0), "Session 6 is part of the Full program.");
+eq("row 11, plan finished", fullProgramSessionsLine(6, 0), null);
+eq("row 11, past six", fullProgramSessionsLine(8, 0), null);
+eq("row 11, allowance of 2, day 0", fullProgramSessionsLine(0, 2), "Sessions 3 to 6 are part of the Full program.");
 eq("row 22, 1", soAreFreeSessionsLine(1), "So is your first session.");
 eq("row 22, 2", soAreFreeSessionsLine(2), "So are your first 2 sessions.");
 

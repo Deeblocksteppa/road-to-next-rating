@@ -16,7 +16,8 @@ import { loadPlanDrills } from "@/lib/plan-drills";
 import { getPlanTimeline } from "@/lib/plan-timeline";
 import { readinessOfRow } from "@/lib/readiness";
 import { hasCompletedRetest } from "@/lib/retest-gate";
-import { PLAN_SESSIONS } from "@/lib/session-plan";
+import { sessionAccessFrom } from "@/lib/session-gate";
+import { PLAN_SESSIONS, fullProgramSessionsLine } from "@/lib/session-plan";
 import {
   buildHistoryRows,
   buildReadinessSeries,
@@ -34,8 +35,10 @@ import type { SkillId } from "@/lib/types";
  *   • no diagnosis at all       → prompt to take the assessment
  *   • no completed re-test      → Before the first re-test: this plan's
  *                                 sessions out of six, the baseline readiness
- *                                 and the re-test date. Nothing is sold before
- *                                 there is a re-test to show. Subscribers also
+ *                                 and the re-test date. No locked cards and no
+ *                                 upgrade button; without a subscription, two
+ *                                 sentences say which sessions and that the
+ *                                 re-test come with the Full program. Subscribers also
  *                                 get the history empty state and live weeks
  *                                 with both sessions.
  *   • completed re-test + free  → Locked (placeholder only; paid data never loaded)
@@ -66,12 +69,17 @@ export default async function ProgressPage() {
       .order("created_at", { ascending: false }),
     supabase
       .from("profiles")
-      .select("subscription_status")
+      .select("subscription_status, sessions_completed")
       .eq("id", user.id)
       .maybeSingle(),
     hasCompletedRetest(supabase, user.id),
   ]);
   const isPaid = profileRes.data?.subscription_status === "active";
+  // Free sessions left on the account, for the line under the session count.
+  const access = sessionAccessFrom(
+    isPaid,
+    typeof profileRes.data?.sessions_completed === "number" ? profileRes.data.sessions_completed : 0
+  );
 
   // Readiness from each row's skill levels, on the current 0–100 scale, so
   // rows saved under the old 40–85 formula line up with new ones.
@@ -101,11 +109,16 @@ export default async function ProgressPage() {
     // Free and paid: one count, one number, one date. The view is handed these
     // and nothing else: never the diagnoses or plans themselves, so no earlier
     // reading, no re-test history and no logged result can reach the browser.
+    // This plan's sessions only (completed ones: both drills, one sitting).
+    const sessionsDone = plan ? await getPlanSessions(supabase, plan.id, drillsPerSession) : 0;
     viewData = {
       kind: "day-one",
-      // This plan's sessions only (completed ones: both drills, one sitting).
-      sessionsDone: plan ? await getPlanSessions(supabase, plan.id, drillsPerSession) : 0,
+      sessionsDone,
       sessionsTotal: PLAN_SESSIONS,
+      // Without a subscription: which of the six need the Full program, and
+      // that the re-test does. Sentences only; nothing paid is sent.
+      fullProgramLine: isPaid ? null : fullProgramSessionsLine(sessionsDone, access.freeLeft),
+      retestNeedsProgram: !isPaid,
       // The reading this plan was built from: the plan's own diagnosis, and
       // the newest only if the plan has no link. (They differ when a re-test
       // saved its diagnosis and then failed to save its plan.) Free for
@@ -189,5 +202,5 @@ export default async function ProgressPage() {
       ? SKILL_LABELS[latestBottleneck]
       : null;
 
-  return <ProgressView data={viewData} retestOpenFor={retestOpenFor} />;
+  return <ProgressView data={viewData} retestOpenFor={retestOpenFor} retestLocked={!isPaid} />;
 }

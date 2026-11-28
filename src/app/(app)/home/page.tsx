@@ -101,6 +101,10 @@ export default async function HomePage({
     if (last) lastByDrill[d.id] = last;
   }
   const lastSession = blocked ? lastSessionOf(lastByDrill) : null;
+  // The re-test needs a subscription. Without one, its block says the date
+  // has come and leads to the paywall, never to /retest. On an unknown answer
+  // the ordinary block shows and /retest itself decides.
+  const retestLocked = access.known && !access.subscribed;
 
   const timeline =
     plan && plan.retest_date
@@ -201,16 +205,28 @@ export default async function HomePage({
 
           {/* Open re-test: the page's main element and its one accent, whatever
               else happened today. Today's button goes secondary under it. */}
-          {retestOpen && <RetestOpen variant="block" skillPhrase={SKILL_LABELS[bottleneck]} />}
+          {retestOpen && (
+            <RetestOpen
+              variant="block"
+              skillPhrase={SKILL_LABELS[bottleneck]}
+              locked={retestLocked}
+              // A session the player can still start keeps the accent.
+              quiet={retestLocked && !blocked}
+              from="/home"
+            />
+          )}
 
           <TodaySession
             drills={planDrills}
             todayLog={todayLog}
             weekComplete={weekComplete}
             weekly={weekly}
-            secondary={retestOpen}
+            // Secondary only under a re-test the player can take.
+            secondary={retestOpen && !retestLocked}
             showWeek={showWeek}
             blocked={blocked}
+            // The locked re-test block above already makes the one offer.
+            hideGate={retestOpen && retestLocked}
             ended={ended}
             lastSession={lastSession}
           />

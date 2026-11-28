@@ -132,6 +132,26 @@ export function paidSessionsItem(n: number = FREE_SESSIONS, tail = ""): string {
   return `Every guided session after your ${freeSessionsOrdinal(n)}${tail}`;
 }
 
+/**
+ * Row 11, under Progress's "1 of 6" for a player without a subscription:
+ * which of this plan's sessions need the Full program. "Sessions 2 to 6 are
+ * part of the Full program." The first paid one is the session after those
+ * done on this plan and those still free on the account, so a player who
+ * used the free session on an earlier plan reads "Sessions 1 to 6". Null
+ * when none of the plan's sessions are left to pay for.
+ */
+export function fullProgramSessionsLine(
+  doneOnPlan: number,
+  freeLeft: number,
+  total: number = PLAN_SESSIONS
+): string | null {
+  const from = Math.max(0, Math.min(doneOnPlan, total)) + Math.max(0, freeLeft) + 1;
+  if (from > total) return null;
+  return from === total
+    ? `Session ${total} is part of the Full program.`
+    : `Sessions ${from} to ${total} are part of the Full program.`;
+}
+
 /** Row 22, the landing's pricing heading, second sentence: "So is your first session." */
 export function soAreFreeSessionsLine(n: number = FREE_SESSIONS): string {
   return n === 1 ? "So is your first session." : `So are your ${freeSessionsNoun(n)}.`;

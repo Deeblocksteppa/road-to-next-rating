@@ -67,6 +67,7 @@ export function TodaySession({
   showWeek = true,
   blocked = false,
   ended = false,
+  hideGate = false,
   lastSession = null,
 }: {
   drills: Drill[];
@@ -87,6 +88,8 @@ export function TodaySession({
   blocked?: boolean;
   /** Blocked because a subscription ended, not because the free session is used: the gate says so. */
   ended?: boolean;
+  /** Blocked, and the screen already carries the offer (the locked re-test block): no gate line here. */
+  hideGate?: boolean;
   /** The last session and each drill's number in it. Passed only for a blocked player. */
   lastSession?: LastSession | null;
 }) {
@@ -147,7 +150,7 @@ export function TodaySession({
       {blocked ? (
         // Never a button, live or disabled: the line that says where things
         // stand, and the one link onward.
-        <SessionGate from="/home" ended={ended} />
+        hideGate ? null : <SessionGate from="/home" ended={ended} />
       ) : allDone || todayDone ? (
         <button
           type="button"

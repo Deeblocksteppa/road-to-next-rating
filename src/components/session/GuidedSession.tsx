@@ -12,6 +12,7 @@ import {
   NextDrillLine,
   type DrillPageDrill,
 } from "@/components/session/DrillPage";
+import { RETEST_DATE_BODY, RETEST_DATE_HEADING } from "@/components/retest/RetestOpen";
 import { FULL_PROGRAM_LINK, paywallHref } from "@/components/session/SessionGate";
 import { scoringRule } from "@/lib/drills";
 import { recapGate } from "@/lib/session-gate";
@@ -141,6 +142,7 @@ export function GuidedSession(props: GuidedSessionProps) {
           recap={props.recap.map((row) => ({ ...row, result: loggedValues[row.id] ?? row.result }))}
           next={{ ...props.next, loggedToday: props.next.loggedToday || loggedNow.length > 0 }}
           gate={recapGate({ ...props.access, sessionsCompleted })}
+          subscribed={!props.access.known || props.access.subscribed}
         />
       </main>
     );
@@ -544,12 +546,20 @@ export function SessionCompleteScreen({
   recap,
   next,
   gate = null,
+  subscribed = true,
 }: {
   weekly: WeeklyProgress;
   recap: RecapRow[];
   next: NextStep;
   gate?: { sessionsCompleted: number } | null;
+  /**
+   * False for a player known to have no subscription. With the re-test's
+   * date reached and no gate (free sessions still left), the headline is the
+   * date and the button is the paywall, never "Take your re-test".
+   */
+  subscribed?: boolean;
 }) {
+  const retestLocked = next.retestOpen && !subscribed;
   if (gate) {
     const retestOn = next.week.retestLabel && !next.week.retestOpen ? ` on ${next.week.retestLabel}` : "";
     return (
@@ -588,14 +598,18 @@ export function SessionCompleteScreen({
       <header className="flex flex-col gap-3 pt-4">
         <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">Session complete</p>
         <h1 className="font-display text-[28px] font-extrabold leading-[1.15] tracking-[-0.01em] tabular-nums">
-          {next.retestOpen
-            ? "Your re-test is open."
-            : `${weekly.completed} of ${weekly.total} sessions this week.`}
+          {retestLocked
+            ? RETEST_DATE_HEADING
+            : next.retestOpen
+              ? "Your re-test is open."
+              : `${weekly.completed} of ${weekly.total} sessions this week.`}
         </h1>
         <p className="text-pretty text-[16px] leading-[1.6] text-ink-2">
-          {next.retestOpen
-            ? "Same twelve questions, about four minutes."
-            : recapSupportLine(next.week, weekly, next.loggedToday)}
+          {retestLocked
+            ? RETEST_DATE_BODY
+            : next.retestOpen
+              ? "Same twelve questions, about four minutes."
+              : recapSupportLine(next.week, weekly, next.loggedToday)}
         </p>
       </header>
 
@@ -607,9 +621,15 @@ export function SessionCompleteScreen({
 
       {next.retestOpen ? (
         <div className="flex flex-col gap-3">
-          <Link href="/retest" className={PRIMARY}>
-            Take your re-test
-          </Link>
+          {retestLocked ? (
+            <Link href={paywallHref("/plan", "retest")} className={PRIMARY}>
+              {FULL_PROGRAM_LINK}
+            </Link>
+          ) : (
+            <Link href="/retest" className={PRIMARY}>
+              Take your re-test
+            </Link>
+          )}
           <Link href="/plan" className={SECONDARY}>
             Back to my plan
           </Link>

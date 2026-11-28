@@ -387,11 +387,12 @@ export function ReadinessReading({
       </div>
 
       {/* Baseline, what it means, and where the plan starts. Not a verdict on
-          their game: the number is a reading of their answers, and it is the
-          thing the re-test moves against. */}
+          their game: the number is a reading of their answers. Nothing here
+          about the re-test: it needs a subscription, and the reveal promises
+          only what is free. */}
       <p className="text-pretty text-[16px] leading-[1.6] text-ink-2">
         {readiness} is your baseline from these answers. The plan starts on{" "}
-        {SKILL_LABELS[bottleneck]}, and the re-test in three weeks shows what moved.
+        {SKILL_LABELS[bottleneck]}.
       </p>
     </div>
   );
