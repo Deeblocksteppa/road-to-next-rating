@@ -61,8 +61,8 @@ interface MemberContext {
   subscriptionEnded: boolean;
   /** An open re-test the player can take holds the accent above this view: Start session goes secondary. */
   startSecondary: boolean;
-  /** Blocked, and the banner above already carries the offer (a locked re-test): no gate line. */
-  hideGate: boolean;
+  /** False when the banner above already carries the link to the paywall (a locked re-test): the gate keeps its sentence only. */
+  gateLink: boolean;
   /**
    * Show the THIS WEEK row. False for a player without a subscription: two
    * sessions a week is a count they can't reach, before the gate or after.
@@ -228,8 +228,8 @@ export function PlanView({
           {inProgress ? "Continue session" : "Start session"}
         </Link>
       )}
-      {member && blocked && !member.hideGate && drills.length > 0 && (
-        <SessionGate from="/plan" ended={member.subscriptionEnded} />
+      {member && blocked && drills.length > 0 && (
+        <SessionGate from="/plan" ended={member.subscriptionEnded} link={member.gateLink} />
       )}
       {member && !blocked && !canStart && drills.length > 0 && (
         <p role="status" className="text-pretty text-[16px] leading-[1.6] text-ink">

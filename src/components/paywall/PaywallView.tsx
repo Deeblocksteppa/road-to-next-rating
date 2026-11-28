@@ -54,10 +54,11 @@ function pitchFor(
   eyebrow: string;
   headline: string;
 } {
+  // Sent from a re-test they can't take: that is the pitch, whatever an
+  // earlier result did.
+  if (pitch === "retest") return { eyebrow: "Re-test", headline: "Take the re-test and see what moved." };
   if (!reading) {
-    return pitch === "retest"
-      ? { eyebrow: "Re-test", headline: "Take the re-test and see what moved." }
-      : { eyebrow: "Full program", headline: "Every session, and the re-test that shows what changed." };
+    return { eyebrow: "Full program", headline: "Every session, and the re-test that shows what changed." };
   }
   const points = (n: number) => `${n} point${n === 1 ? "" : "s"}`;
   switch (reading.direction) {

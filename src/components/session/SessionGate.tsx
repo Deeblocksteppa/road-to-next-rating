@@ -28,18 +28,33 @@ export function paywallHref(from: string, pitch?: "retest"): string {
  * `ended`: the player had a subscription and it has ended
  * (`subscriptionHasEnded`). They read that, not a line about a free session.
  */
-export function SessionGate({ from, ended = false }: { from: string; ended?: boolean }) {
+export function SessionGate({
+  from,
+  ended = false,
+  link = true,
+}: {
+  from: string;
+  ended?: boolean;
+  /**
+   * False when the screen already carries the link to the paywall (the
+   * locked re-test block): the sentence stays, so the player still reads
+   * why there is no start button, and the screen makes one offer.
+   */
+  link?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-1">
       <p className="text-pretty text-[16px] leading-[1.6] text-ink">
         {ended ? SUBSCRIPTION_ENDED_GATE_LINE : freeSessionsGateLine()}
       </p>
-      <Link
-        href={paywallHref(from)}
-        className="inline-flex min-h-11 items-center self-start text-[15px] text-ink-2 underline decoration-line-hover underline-offset-4 transition-colors hover:text-ink"
-      >
-        {FULL_PROGRAM_LINK}
-      </Link>
+      {link && (
+        <Link
+          href={paywallHref(from)}
+          className="inline-flex min-h-11 items-center self-start text-[15px] text-ink-2 underline decoration-line-hover underline-offset-4 transition-colors hover:text-ink"
+        >
+          {FULL_PROGRAM_LINK}
+        </Link>
+      )}
     </div>
   );
 }

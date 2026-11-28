@@ -75,6 +75,12 @@ export default async function ProgressPage() {
     hasCompletedRetest(supabase, user.id),
   ]);
   const isPaid = profileRes.data?.subscription_status === "active";
+  // A failed read or a missing row is not "no subscription": the paid data
+  // stays withheld (isPaid is false), but nothing is then said about what
+  // the player's subscription covers, as on Home and the plan.
+  const known = !profileRes.error && Boolean(profileRes.data);
+  if (!known) console.error("progress: could not read the profile", profileRes.error?.code ?? "no row");
+  const noSubscription = known && !isPaid;
   // Free sessions left on the account, for the line under the session count.
   const access = sessionAccessFrom(
     isPaid,
@@ -117,8 +123,8 @@ export default async function ProgressPage() {
       sessionsTotal: PLAN_SESSIONS,
       // Without a subscription: which of the six need the Full program, and
       // that the re-test does. Sentences only; nothing paid is sent.
-      fullProgramLine: isPaid ? null : fullProgramSessionsLine(sessionsDone, access.freeLeft),
-      retestNeedsProgram: !isPaid,
+      fullProgramLine: noSubscription ? fullProgramSessionsLine(sessionsDone, access.freeLeft) : null,
+      retestNeedsProgram: noSubscription,
       // The reading this plan was built from: the plan's own diagnosis, and
       // the newest only if the plan has no link. (They differ when a re-test
       // saved its diagnosis and then failed to save its plan.) Free for
@@ -202,5 +208,5 @@ export default async function ProgressPage() {
       ? SKILL_LABELS[latestBottleneck]
       : null;
 
-  return <ProgressView data={viewData} retestOpenFor={retestOpenFor} retestLocked={!isPaid} />;
+  return <ProgressView data={viewData} retestOpenFor={retestOpenFor} retestLocked={noSubscription} />;
 }

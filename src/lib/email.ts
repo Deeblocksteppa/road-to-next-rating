@@ -54,6 +54,11 @@ function render(subject: string, body: Line, footer: Line): RenderedEmail {
   };
 }
 
+/** Under both session reminders: why it came, and the way out. */
+function sessionReminderFooter(unsubscribeUrl: string): Line {
+  return { copy: "You're getting this because session reminders are on. Unsubscribe:", link: unsubscribeUrl };
+}
+
 /**
  * Nudge that today's drill is still open. Deliberately plain and factual —
  * states what's due and that they can log it when ready. No exclamation, no
@@ -74,10 +79,7 @@ export function renderDrillReminder(opts: {
     {
       copy: `You have ${sessionsLeft} session${sessionsLeft === 1 ? "" : "s"} left this week. One session is ${shape}: ${drillList}. Log it when you're ready.`,
     },
-    {
-      copy: "You're getting this because session reminders are on. Unsubscribe:",
-      link: unsubscribeUrl,
-    }
+    sessionReminderFooter(unsubscribeUrl)
   );
 }
 
@@ -100,10 +102,7 @@ export function renderFreeSessionReminder(opts: {
     {
       copy: `${ready} when you are. One session is ${opts.shape}: ${opts.drillList}. Log it when you're ready.`,
     },
-    {
-      copy: "You're getting this because session reminders are on. Unsubscribe:",
-      link: opts.unsubscribeUrl,
-    }
+    sessionReminderFooter(opts.unsubscribeUrl)
   );
 }
 

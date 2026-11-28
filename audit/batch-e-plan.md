@@ -519,6 +519,8 @@ Unchanged and still true: "How we use it" (the list of emails still describes wh
 | R4 | How to cancel (`:41`) | Wording | "Deleting your account also cancels your plan, but it ends paid features right away." | "Deleting your account also cancels your subscription, but it ends paid features right away." |
 | R5 | Heading and paragraph (`:46`, `:48`) | Wording | "Before your yearly plan renews" / "We'll email you before your yearly plan renews…" | "Before your yearly subscription renews" / "We'll email you before your yearly subscription renews…" |
 
+**Also changes with phase 9, and not in the tables above (found in review, 2026-11-28):** the sign-up form's fine print (`src/components/legal/ConsentLine.tsx:14-15`) says "We'll email you session reminders while your plan is active; turn them off anytime." A player without a subscription stops getting them once the free session is used, with the plan still active. Proposed for phase 11, to be read with P3: "We'll email you session reminders; turn them off anytime."
+
 ### Four things for the parent to know
 
 1. **"Your first" is written into T2, T4 and P3.** In the app the free allowance is one number that can be changed in code. The legal text can't follow it by itself and shouldn't: if the number ever changes, these three sentences must be re-read and the effective date moved. A comment beside the constant will say so.

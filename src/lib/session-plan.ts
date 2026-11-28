@@ -48,7 +48,11 @@ export const PLAN_SESSIONS = PLAN_WEEKS * SESSIONS_PER_WEEK;
  *
  * Changing it: Terms §3 and §5 and the Privacy page's reminders sentence say
  * "your first" in words on purpose. They must be re-read and the legal
- * effective date moved (`src/lib/legal.ts`) in the same change.
+ * effective date moved (`src/lib/legal.ts`) in the same change. Above 1,
+ * two states exist that the owner has not worded: the session reminder for a
+ * partly used allowance (`sessionReminderFor`, "One session left this week")
+ * and the recap with the re-test date reached and a free session left
+ * (`SessionCompleteScreen`).
  */
 export const FREE_SESSIONS = 1;
 

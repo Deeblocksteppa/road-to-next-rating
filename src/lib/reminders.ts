@@ -21,6 +21,8 @@ export interface ReminderRunSummary {
   sent: number;
   /** Dry runs only: how many would have gone. */
   wouldSend: number;
+  /** Dry runs only: how many of those are the "first session is ready" email. */
+  wouldSendFree: number;
   /** Eligible profiles that didn't need a nudge (no plan, done today, all
    *  sessions done this week, the re-test date has arrived, or no session
    *  the account can start: no subscription and no free sessions left). */
@@ -60,6 +62,7 @@ export async function runDrillReminders(
     candidates: 0,
     sent: 0,
     wouldSend: 0,
+    wouldSendFree: 0,
     skipped: 0,
     errors: 0,
   };
@@ -146,15 +149,20 @@ export async function runDrillReminders(
       continue;
     }
 
+    // An account whose session count can't be read gets no email: a sent
+    // sentence can't be taken back the way a start button's refusal can.
+    if (typeof user.sessions_completed !== "number") {
+      summary.skipped++;
+      continue;
+    }
+    const access = sessionAccessFrom(user.subscription_status === "active", user.sessions_completed);
+
     // Session reminders stop after the re-test date. On the date itself, one
     // email is enough. This reads the toggle, not whether the re-test email went
     // out, so a rerun of the cron later that day doesn't send this one instead.
-    const access = sessionAccessFrom(
-      user.subscription_status === "active",
-      typeof user.sessions_completed === "number" ? user.sessions_completed : 0
-    );
+    // The re-test email goes only to a subscriber (`findRetestReminders`), so
+    // a player with the free session still to do keeps this one that day.
     const days = plan.daysUntilRetest;
-    // The re-test email goes only to a subscriber (`findRetestReminders`).
     const retestEmailToday = days === 0 && user.retest_reminder_enabled && access.subscribed;
     if (days !== null && (days < 0 || retestEmailToday)) {
       summary.skipped++;
@@ -189,6 +197,7 @@ export async function runDrillReminders(
 
     if (dryRun) {
       summary.wouldSend++;
+      if (reminder.kind === "free") summary.wouldSendFree++;
       continue;
     }
 

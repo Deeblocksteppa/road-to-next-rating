@@ -148,6 +148,11 @@ export default async function HomePage({
   // down to a re-test that needs a subscription. The gate line under the
   // drills (`TodaySession`) says what is true instead. Nor does a player on
   // the free allowance: the line under their button is the deal.
+  // The locked re-test block, when it shows, carries the screen's one link
+  // to the paywall: the deal line and the gate's link give way to it.
+  const lockedRetest = retestOpen && retestLocked;
+  // The block's link is the accent only when no start button is.
+  const startButton = !blocked && !todayDone && !allDone;
   const caption = blocked || showDeal
     ? null
     : homeCaption(
@@ -211,7 +216,7 @@ export default async function HomePage({
               skillPhrase={SKILL_LABELS[bottleneck]}
               locked={retestLocked}
               // A session the player can still start keeps the accent.
-              quiet={retestLocked && !blocked}
+              quiet={startButton}
               from="/home"
             />
           )}
@@ -225,13 +230,12 @@ export default async function HomePage({
             secondary={retestOpen && !retestLocked}
             showWeek={showWeek}
             blocked={blocked}
-            // The locked re-test block above already makes the one offer.
-            hideGate={retestOpen && retestLocked}
+            gateLink={!lockedRetest}
             ended={ended}
             lastSession={lastSession}
           />
 
-          {showDeal && <FreeDealLine from="/home" className="-mt-2 pb-1" />}
+          {showDeal && !lockedRetest && <FreeDealLine from="/home" className="-mt-2 pb-1" />}
 
           {caption && (
             // Sentence case in the body voice: at four to eight words, spaced

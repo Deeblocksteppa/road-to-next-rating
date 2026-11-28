@@ -89,6 +89,14 @@ export default async function PlanPage({
   // The re-test needs a subscription: without one the banner says the date
   // has come and leads to the paywall. Unknown answer: the ordinary banner.
   const retestLocked = access.known && !access.subscribed;
+  const lockedRetest = retestOpen && retestLocked;
+  // Whether the plan shows a start button (`PlanView`'s own rule): the locked
+  // banner's link is the accent only when it doesn't.
+  const loggedIds = new Set(todayLog.map((e) => e.drillId));
+  const leftToday = planDrills.filter((d) => !loggedIds.has(d.id)).length;
+  const weekComplete = weekly.total > 0 && weekly.completed >= weekly.total;
+  const startButton =
+    !blocked && planDrills.length > 0 && leftToday > 0 && (!weekComplete || leftToday < planDrills.length);
 
   // The re-test goal for the third-shot drop is set from where the player
   // started, so it needs the answers behind the diagnosis.
@@ -118,7 +126,7 @@ export default async function PlanPage({
           holds the screen's accent; Start session goes secondary. */}
       {retestOpen && (
         <div className="pt-4">
-          <RetestOpen variant="banner" locked={retestLocked} quiet={retestLocked && !blocked} from="/plan" />
+          <RetestOpen variant="banner" locked={retestLocked} quiet={startButton} from="/plan" />
         </div>
       )}
 
@@ -151,9 +159,9 @@ export default async function PlanPage({
               subscriptionEnded: ended,
               // Under a re-test the player can take, Start session is secondary.
               startSecondary: retestOpen && !retestLocked,
-              // The locked banner above already makes the one offer.
-              hideGate: retestOpen && retestLocked,
-              showDeal: access.known && !access.subscribed && access.freeLeft > 0,
+              gateLink: !lockedRetest,
+              // The locked banner, when it shows, carries the one link to the paywall.
+              showDeal: access.known && !access.subscribed && access.freeLeft > 0 && !lockedRetest,
               // Two sessions a week is a subscriber's target.
               showWeek: !access.known || access.subscribed,
             }}

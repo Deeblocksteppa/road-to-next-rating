@@ -102,7 +102,9 @@ export function ProgressView({
       {data.kind === "empty" && <EmptyPrompt />}
       {data.kind === "day-one" && <DayOneState data={data} retestOpen={retestOpen} />}
       {data.kind === "full" && <FullState data={data} retestOpen={retestOpen} />}
-      {data.kind === "locked" && <LockedState data={data} retestOpen={retestOpen} />}
+      {data.kind === "locked" && (
+        <LockedState data={data} retestOpen={retestOpen} offerAbove={retestOpen && retestLocked} />
+      )}
     </main>
   );
 }
@@ -275,10 +277,16 @@ function FullState({
 function LockedState({
   data,
   retestOpen,
+  offerAbove,
 }: {
   data: Extract<ProgressViewData, { kind: "locked" }>;
-  /** The re-test button above is the screen's one primary; Unlock goes secondary. */
+  /** A re-test the player can take is the screen's one primary above; Unlock goes secondary. */
   retestOpen: boolean;
+  /**
+   * The block above is the locked one: its button already leads to the
+   * paywall, so "Unlock Progress" is left out. One offer per screen.
+   */
+  offerAbove: boolean;
 }) {
   return (
     <>
@@ -294,13 +302,14 @@ function LockedState({
         </LockedCard>
       </div>
 
-      <div className="flex-1" />
+      {!offerAbove && <div className="flex-1" />}
 
       {/* No price on an entry point. The paywall this opens shows both plans
           with their full terms; a single price here picked one for the
           player and hid the other. The same rule holds for the Delta screen
           and Settings upgrade buttons. Only the paywall's own Continue
           button names a price, because it confirms the plan just chosen. */}
+      {!offerAbove && (
       <Link
         href={paywallHref("/progress")}
         className={
@@ -311,6 +320,7 @@ function LockedState({
       >
         Unlock Progress
       </Link>
+      )}
     </>
   );
 }
