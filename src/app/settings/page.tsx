@@ -131,7 +131,7 @@ export default async function SettingsPage({
               <div className="h-px bg-line" />
               <Link
                 href="/settings/manage"
-                className="flex items-center justify-between px-[18px] py-[15px] transition-colors hover:bg-[#17171A]"
+                className="flex items-center justify-between rounded-b-2xl px-[18px] py-[15px] transition-colors hover:bg-[#17171A]"
               >
                 {/* Neutral: the reminder toggles below carry the screen's accent. */}
                 <span className="text-[15px] text-ink">Manage subscription</span>

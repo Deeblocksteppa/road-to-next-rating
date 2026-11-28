@@ -86,6 +86,24 @@ export async function isRetestResult(
 }
 
 /**
+ * The diagnosis of the player's newest re-test: the newest plan a re-test
+ * made. Null when they have none. For the paywall's headline from Progress,
+ * so it follows a re-test's direction and never a later retake's.
+ */
+export async function latestRetestDiagnosisId(supabase: SupabaseClient, userId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("plans")
+    .select("diagnosis_id")
+    .eq("user_id", userId)
+    .not("source_plan_id", "is", null)
+    .not("diagnosis_id", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (error) throw error;
+  return (data?.[0]?.diagnosis_id as string | undefined) ?? null;
+}
+
+/**
  * Whether the account has an active subscription
  * (`profiles.subscription_status`, written only by the server). The re-test
  * needs one: `saveRetest` refuses without it and `/retest` redirects to the

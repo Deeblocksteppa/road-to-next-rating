@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { paywallHref } from "@/components/session/SessionGate";
 import { safeReturn } from "@/lib/safe-return";
 import { getStripe, priceIdFor, type Plan } from "@/lib/stripe";
 import { siteOrigin } from "@/lib/site-url";
@@ -24,7 +25,9 @@ export type CheckoutResult = { url: string } | { error: string };
  */
 export async function startCheckout(
   plan: Plan,
-  returnTo: string
+  returnTo: string,
+  /** The paywall's headline, kept if the player backs out of Checkout. Only "retest" changes it. */
+  pitch?: "sessions" | "retest"
 ): Promise<CheckoutResult> {
   const supabase = await createClient();
 
@@ -39,11 +42,14 @@ export async function startCheckout(
     const stripe = getStripe();
     const origin = await siteOrigin();
 
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("email, stripe_customer_id, subscription_status")
       .eq("id", user.id)
       .maybeSingle();
+    // A failed read must not look like "no subscription, no customer": that
+    // would open a second customer and a second subscription.
+    if (profileError) throw profileError;
 
     if (profile?.subscription_status === "active") {
       // Already paid — don't let a stale paywall tab create a second
@@ -90,7 +96,7 @@ export async function startCheckout(
       managed_payments: { enabled: false },
       payment_method_types: ["card"],
       success_url: `${origin}/paywall/success?session_id={CHECKOUT_SESSION_ID}&from=${encodeURIComponent(destination)}`,
-      cancel_url: `${origin}/paywall?from=${encodeURIComponent(destination)}`,
+      cancel_url: `${origin}${paywallHref(destination, pitch === "retest" ? "retest" : undefined)}`,
       allow_promotion_codes: true,
     });
 

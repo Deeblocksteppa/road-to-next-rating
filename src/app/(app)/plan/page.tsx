@@ -69,17 +69,19 @@ export default async function PlanPage({
   // shows. The newest diagnosis is not it: that can be for a different plan.
   const bottleneck: SkillId | null = skillForDrills(planDrills.map((d) => d.id));
 
-  const [todayLog, weekly, access] = await Promise.all([
+  // Only on a known answer is a player blocked: if the profile couldn't be
+  // read, the start button shows, no deal is stated, and the database decides.
+  const accessRead = getSessionAccess(supabase, user.id);
+  const [todayLog, weekly, access, ended] = await Promise.all([
     plan ? getTodayLog(supabase, plan.id) : [],
     plan ? getWeeklyProgress(supabase, plan.id, planDrills.length) : { completed: 0, total: 0 },
-    getSessionAccess(supabase, user.id),
+    accessRead,
+    // Wording only, and only for a blocked player: whether a subscription
+    // ended. Alongside the other reads, not after them.
+    accessRead.then((a) => (a.known && !a.canLog ? subscriptionHasEnded(supabase, user.id, a) : false)),
   ]);
 
-  // Only on a known answer: if the profile couldn't be read, the start button
-  // shows, no deal is stated, and the database decides.
   const blocked = access.known && !access.canLog;
-  // Wording only: a blocked player whose subscription ended reads that.
-  const ended = blocked ? await subscriptionHasEnded(supabase, user.id, access) : false;
 
   const timeline =
     plan && plan.retest_date ? getPlanTimeline(plan.created_at, plan.retest_date) : null;

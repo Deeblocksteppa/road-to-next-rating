@@ -1,3 +1,5 @@
+import { safeNextPath } from "@/lib/auth-redirect";
+
 /** Where to send the user when `from` is missing or isn't a safe path. */
 export const DEFAULT_RETURN = "/home";
 
@@ -10,14 +12,11 @@ export const DEFAULT_RETURN = "/home";
  * redirect, which is a credible phishing vector on a page that has just sent
  * the user through a payment flow.
  *
- * Rejects anything not starting with `/`, plus the protocol-relative forms
- * `//host` and `/\host` (browsers normalise the backslash to a slash).
+ * The check is `safeNextPath`'s, the one the auth links use: a path that
+ * starts with one `/`, has no control character or backslash anywhere (URL
+ * parsing drops a tab, so `/%09/evil.com` would become `//evil.com`), and
+ * still resolves to this site.
  */
 export function safeReturn(returnTo: string | null | undefined): string {
-  if (!returnTo || !returnTo.startsWith("/")) return DEFAULT_RETURN;
-
-  const second = returnTo[1];
-  if (second === "/" || second === "\\") return DEFAULT_RETURN;
-
-  return returnTo;
+  return safeNextPath(returnTo) ?? DEFAULT_RETURN;
 }

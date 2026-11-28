@@ -15,6 +15,7 @@ import {
   loggedThisUtcDay,
 } from "@/lib/drill-sessions";
 import { getPlanTimeline } from "@/lib/plan-timeline";
+import { paywallHref } from "@/components/session/SessionGate";
 import { getSessionAccess, recapGate } from "@/lib/session-gate";
 import { lastTimeBefore, type RecapRow } from "@/lib/session-recap";
 import { createClient } from "@/lib/supabase/server";
@@ -124,7 +125,7 @@ export default async function SessionPage() {
   // which returns to the plan. Before the "done for the week" page, which
   // would otherwise tell a player past the allowance to rest until Monday.
   if (remaining.length > 0 && !access.canLog) {
-    redirect("/paywall?from=/plan");
+    redirect(paywallHref("/plan"));
   }
 
   // 3. The week's target is met and nothing is half-done: a restrained

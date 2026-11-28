@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { RetestOpen } from "@/components/retest/RetestOpen";
+import { paywallHref } from "@/components/session/SessionGate";
 import { LocalDay } from "@/components/ui/LocalDay";
 import { LockedCard } from "@/components/ui/locked-card";
 import type { HistoryRow, ReadinessPoint, SessionSeries } from "@/lib/progress";
@@ -251,7 +252,7 @@ function FullState({
           {/* The rising line is the screen's accent, unless the re-test holds it. */}
           <ReadinessChart points={data.series} muted={retestOpen} />
         </div>
-        <div className="mt-3 flex justify-between font-mono text-[11px] uppercase tabular-nums tracking-[0.1em] text-ink-3">
+        <div className="mt-3 flex min-h-[1.5em] justify-between font-mono text-[11px] uppercase leading-[1.5] tabular-nums tracking-[0.1em] text-ink-3">
           <span>
             <LocalDay iso={data.startAt} />
           </span>
@@ -301,7 +302,7 @@ function LockedState({
           and Settings upgrade buttons. Only the paywall's own Continue
           button names a price, because it confirms the plan just chosen. */}
       <Link
-        href="/paywall?from=/progress"
+        href={paywallHref("/progress")}
         className={
           retestOpen
             ? "flex h-[52px] w-full items-center justify-center rounded-lg border border-line-strong bg-surface-2 text-[15px] font-semibold text-ink transition-colors hover:border-line-hover active:scale-[0.98]"
@@ -472,7 +473,9 @@ function HistoryContent({ rows }: { rows: HistoryRow[] }) {
             <>
               <div className="flex flex-col gap-1">
                 <span className="text-[16px] font-semibold leading-[1.3]">{row.label}</span>
-                <span className="font-mono text-[11px] uppercase tabular-nums tracking-[0.1em] text-ink-3">
+                {/* The day is filled in by the browser: the line is held open so
+                    the row doesn't grow when it arrives. */}
+                <span className="min-h-[1.5em] font-mono text-[11px] uppercase leading-[1.5] tabular-nums tracking-[0.1em] text-ink-3">
                   <LocalDay iso={row.at} />
                 </span>
               </div>
@@ -482,7 +485,10 @@ function HistoryContent({ rows }: { rows: HistoryRow[] }) {
                     <ChangeText change={row.delta} />
                   </span>
                 )}
-                <span className="font-display text-[20px] font-bold tabular-nums">{row.score}</span>
+                <span className="font-display text-[20px] font-bold tabular-nums">
+                  <span className="sr-only">readiness </span>
+                  {row.score}
+                </span>
                 {/* The baseline opens nothing; a hidden chevron keeps its score in the column. */}
                 <span aria-hidden="true" className={row.id && i > 0 ? "text-ink-3" : "invisible"}>
                   ›
@@ -495,10 +501,12 @@ function HistoryContent({ rows }: { rows: HistoryRow[] }) {
               {row.id && i > 0 ? (
                 <Link
                   href={retestHref(row.id)}
-                  aria-label={`${row.label}: readiness ${row.score}. See the breakdown`}
                   className="-mx-2 flex items-center justify-between gap-4 rounded-lg px-2 py-4 transition-colors hover:bg-[#17171A]"
                 >
                   {body}
+                  {/* The link's name comes from its content, so the day is
+                      read with it once the browser has filled it in. */}
+                  <span className="sr-only">. See the breakdown</span>
                 </Link>
               ) : (
                 <div className="flex items-center justify-between gap-4 py-4">{body}</div>

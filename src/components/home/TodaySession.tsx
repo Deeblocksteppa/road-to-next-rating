@@ -6,7 +6,7 @@ import { LocalDay } from "@/components/ui/LocalDay";
 import type { Drill } from "@/lib/drills";
 import type { TodayLogEntry } from "@/lib/drill-sessions";
 import { sessionMinutes, sessionShape } from "@/lib/session-plan";
-import type { LastSession } from "@/lib/session-recap";
+import { blockedHomeRows, type LastSession } from "@/lib/session-recap";
 
 /**
  * Where today's session stands, derived once so the card, the button and the
@@ -52,6 +52,10 @@ export function todayState(drills: Drill[], completedToday: string[], weekComple
  *     `SessionGate` (the gate line and a link to the paywall);
  *   - later days: "LAST SESSION · NOV 24" and each row's score ("6/10"), so
  *     the session they did is still on the screen, then `SessionGate`;
+ *   - part of a session reading as today's (a subscription that ended
+ *     between two drills, or the morning after a session that ran across
+ *     midnight UTC): the session's shape as the label, "TODAY · 7/10" on the
+ *     logged row, and the other row's last score with its date;
  *   - with nothing logged to show: the session's shape and the plain rows.
  * The week plays no part in what a blocked player sees.
  *
@@ -100,9 +104,13 @@ export function TodaySession({
   const allDone = state.allDone && !blocked;
   const minutesLeft = sessionMinutes(remaining);
   const buttonIsAccent = !(allDone || todayDone) && !secondary;
-  // A blocked player with nothing logged in this sitting: the last session's
-  // numbers, when there are any.
-  const showLast = blocked && !todayDone && !startedToday ? lastSession : null;
+  // A blocked player: the last session's numbers on every row not logged
+  // now, under a dated label when nothing is logged now (`blockedHomeRows`).
+  const last = blockedHomeRows(
+    blocked ? lastSession : null,
+    drills.map((d) => d.id),
+    Array.from(logged.keys())
+  );
 
   return (
     <>
@@ -113,10 +121,10 @@ export function TodaySession({
               "This week · done"
             ) : todayDone ? (
               "Today · done"
-            ) : showLast ? (
+            ) : last.labelAt ? (
               <>
                 Last session
-                <LocalDay iso={showLast.at} prefix=" · " />
+                <LocalDay iso={last.labelAt} prefix=" · " />
               </>
             ) : blocked ? (
               `Session · ${sessionShape(drills)}`
@@ -138,7 +146,7 @@ export function TodaySession({
                 key={drill.id}
                 drill={drill}
                 loggedToday={logged.has(drill.id) ? { result: logged.get(drill.id) ?? null } : null}
-                last={showLast?.rows[drill.id] ?? null}
+                last={last.rows[drill.id] ?? null}
               />
             ))}
           </ul>

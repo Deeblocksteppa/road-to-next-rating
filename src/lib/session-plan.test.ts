@@ -25,7 +25,7 @@ import {
   soAreFreeSessionsLine,
 } from "./session-plan";
 import { recapGate, sessionAccessFrom, sessionReminderFor } from "./session-gate";
-import { lastResultBefore, lastSessionOf } from "./session-recap";
+import { blockedHomeRows, lastResultBefore, lastSessionOf } from "./session-recap";
 
 let pass = 0;
 let fail = 0;
@@ -87,7 +87,7 @@ eq("ordinals", [3, 10, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinalWord), [
 eq("row 7, 1", freeAccountLine(1), "A free account keeps your plan and includes your first session.");
 eq("row 7, 2", freeAccountLine(2), "A free account keeps your plan and includes your first 2 sessions.");
 
-// Row 22.
+// Rows 15, 27, 11 and 22.
 eq("row 15, 1", paidSessionsItem(1, ", with your numbers saved"), "Every guided session after your first, with your numbers saved");
 eq("row 15, 2", paidSessionsItem(2, ", with your numbers saved"), "Every guided session after your first 2, with your numbers saved");
 eq("row 27, 1", paidSessionsItem(1), "Every guided session after your first");
@@ -250,7 +250,13 @@ eq(
     a: { result: 6, completedAt: "2026-11-25T23:50:00Z" },
     b: { result: 7, completedAt: "2026-11-26T00:10:00Z" },
   }),
-  { at: "2026-11-25T23:50:00Z", rows: { a: { result: 6, at: null }, b: { result: 7, at: null } } }
+  {
+    at: "2026-11-25T23:50:00Z",
+    rows: {
+      a: { result: 6, completedAt: "2026-11-25T23:50:00Z", inLast: true },
+      b: { result: 7, completedAt: "2026-11-26T00:10:00Z", inLast: true },
+    },
+  }
 );
 eq(
   "last session: a drill last logged in an earlier sitting keeps its date",
@@ -260,14 +266,80 @@ eq(
   }),
   {
     at: "2026-11-25T18:00:00Z",
-    rows: { a: { result: 6, at: null }, b: { result: 4, at: "2026-11-20T18:00:00Z" } },
+    rows: {
+      a: { result: 6, completedAt: "2026-11-25T18:00:00Z", inLast: true },
+      b: { result: 4, completedAt: "2026-11-20T18:00:00Z", inLast: false },
+    },
   }
 );
 eq("last session: one drill only", lastSessionOf({ a: { result: 3, completedAt: "2026-11-25T18:00:00Z" } }), {
   at: "2026-11-25T18:00:00Z",
-  rows: { a: { result: 3, at: null } },
+  rows: { a: { result: 3, completedAt: "2026-11-25T18:00:00Z", inLast: true } },
 });
 eq("last session: nothing scored", lastSessionOf({}), null);
+eq(
+  "last session: exactly six hours apart is one sitting",
+  lastSessionOf({
+    a: { result: 6, completedAt: "2026-11-25T20:00:00Z" },
+    b: { result: 7, completedAt: "2026-11-26T02:00:00Z" },
+  })?.rows.b.inLast,
+  true
+);
+
+// What a blocked player's Home rows show.
+const twoDrills = lastSessionOf({
+  a: { result: 6, completedAt: "2026-11-25T18:00:00Z" },
+  b: { result: 7, completedAt: "2026-11-25T18:20:00Z" },
+});
+eq("blocked rows, later day: dated label, bare scores", blockedHomeRows(twoDrills, ["a", "b"], []), {
+  labelAt: "2026-11-25T18:00:00Z",
+  rows: { a: { result: 6, at: null }, b: { result: 7, at: null } },
+});
+eq(
+  "blocked rows, an earlier sitting's drill keeps its date under the label",
+  blockedHomeRows(
+    lastSessionOf({
+      a: { result: 6, completedAt: "2026-11-25T18:00:00Z" },
+      b: { result: 4, completedAt: "2026-11-20T18:00:00Z" },
+    }),
+    ["a", "b"],
+    []
+  ),
+  { labelAt: "2026-11-25T18:00:00Z", rows: { a: { result: 6, at: null }, b: { result: 4, at: "2026-11-20T18:00:00Z" } } }
+);
+eq("blocked rows, session done today: nothing from before", blockedHomeRows(twoDrills, ["a", "b"], ["a", "b"]), {
+  labelAt: null,
+  rows: {},
+});
+eq("blocked rows, no history", blockedHomeRows(null, ["a", "b"], []), { labelAt: null, rows: {} });
+{
+  // The morning after a session that ran across midnight UTC: A at 23:50,
+  // B at 00:10. Past six hours only B still reads as today's, and A's score
+  // has to stay on the screen with its own date.
+  const history = {
+    a: [{ completedAt: "2026-11-25T23:50:00Z", resultValue: 6 }],
+    b: [{ completedAt: "2026-11-26T00:10:00Z", resultValue: 7 }],
+  };
+  const now = at("2026-11-26T12:00:00Z");
+  const done = doneForNow(
+    [
+      { drillId: "a", completedAt: "2026-11-25T23:50:00Z" },
+      { drillId: "b", completedAt: "2026-11-26T00:10:00Z" },
+    ],
+    now
+  );
+  eq("overnight: only the second drill reads as today's", done.map((r) => r.drillId), ["b"]);
+  const sittingStart = at(done[0].completedAt);
+  const lastByDrill: Record<string, { result: number; completedAt: string }> = {};
+  for (const id of ["a", "b"] as const) {
+    const last = lastResultBefore(history[id], sittingStart);
+    if (last) lastByDrill[id] = last;
+  }
+  eq("overnight: the first drill keeps its score and date, with no dated label", blockedHomeRows(lastSessionOf(lastByDrill), ["a", "b"], ["b"]), {
+    labelAt: null,
+    rows: { a: { result: 6, at: "2026-11-25T23:50:00Z" } },
+  });
+}
 
 // Which session reminder goes out.
 eq("reminder: subscriber, two left", sessionReminderFor(sessionAccessFrom(true, 4), 2), { kind: "weekly", sessionsLeft: 2 });

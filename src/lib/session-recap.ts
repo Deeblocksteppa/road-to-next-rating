@@ -50,12 +50,12 @@ export interface LastSession {
   /** ISO time of that session's first log: the date in "LAST SESSION · NOV 24". */
   at: string;
   /**
-   * Per drill, its last number. `at` is null for a drill logged in that
-   * session, whose row then reads just "6/10" under the dated label. A drill
-   * last logged in an earlier sitting carries its own time, and its row adds
-   * the date ("6/10 · NOV 20").
+   * Per drill, its last number and when it was logged. `inLast`: it was
+   * logged in that session, so under the dated label its row reads just
+   * "6/10". A drill last logged in an earlier sitting adds its own date
+   * ("6/10 · NOV 20").
    */
-  rows: Record<string, { result: number; at: string | null }>;
+  rows: Record<string, { result: number; completedAt: string; inLast: boolean }>;
 }
 
 /**
@@ -73,9 +73,41 @@ export function lastSessionOf(
   const inLatest = new Set(latest.map((e) => e.drillId));
   const rows: LastSession["rows"] = {};
   for (const e of entries) {
-    rows[e.drillId] = { result: e.result, at: inLatest.has(e.drillId) ? null : e.completedAt };
+    rows[e.drillId] = { result: e.result, completedAt: e.completedAt, inLast: inLatest.has(e.drillId) };
   }
   return { at: latest[0].completedAt, rows };
+}
+
+/**
+ * What a blocked player's Home shows from the last session, given which
+ * drills count as logged now.
+ *
+ *   - Nothing logged now: the label dates the session (`labelAt`, "LAST
+ *     SESSION · NOV 24") and a row logged in it reads just its score
+ *     (`at` null); a row from an earlier sitting keeps its own date.
+ *   - Something logged now (a half-done sitting, or the morning after a
+ *     session that ran across midnight UTC, when only its last drill still
+ *     reads as today's): no dated label, and every row not logged now keeps
+ *     its last score with its own date. A number the player logged never
+ *     drops off the screen for lack of a label to sit under.
+ *
+ * A drill logged now has no entry: its row reads "TODAY · 7/10".
+ */
+export function blockedHomeRows(
+  lastSession: LastSession | null,
+  drillIds: string[],
+  loggedNow: string[]
+): { labelAt: string | null; rows: Record<string, { result: number; at: string | null }> } {
+  const logged = new Set(loggedNow);
+  const rows: Record<string, { result: number; at: string | null }> = {};
+  if (!lastSession) return { labelAt: null, rows };
+  const labelAt = drillIds.some((id) => logged.has(id)) ? null : lastSession.at;
+  for (const id of drillIds) {
+    const last = lastSession.rows[id];
+    if (!last || logged.has(id)) continue;
+    rows[id] = { result: last.result, at: labelAt && last.inLast ? null : last.completedAt };
+  }
+  return { labelAt, rows };
 }
 
 export function lastTimeBefore(history: DrillResult[], sittingStart: Date): number | null {

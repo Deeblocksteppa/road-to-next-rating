@@ -92,7 +92,7 @@ export function PaywallView({
   function handleContinue() {
     setError(null);
     startTransition(async () => {
-      const result = await startCheckout(plan, returnTo);
+      const result = await startCheckout(plan, returnTo, pitchKind);
 
       if ("error" in result) {
         setError(result.error);

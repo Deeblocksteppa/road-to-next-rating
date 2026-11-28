@@ -278,7 +278,8 @@ All screens: `375 × 812px`, 24px padding. Reveal/delta screens use `reveal-bg` 
 - **Blocked** (no subscription, no free sessions left): nothing offers a session and nothing is disabled or ticked off. No week's count, no caption. Where the button was: "Your free session is done. The Full program is every session after it, and your re-test." (16px `ink`) with the text link "See the Full program" (15px `ink-2`, underlined, 44px tall) to the paywall. A player whose subscription has ended reads "Your subscription has ended. The Full program is every session, and your re-test." with the same link. No accent in any of these states.
   - The day of the session: `TODAY · DONE`, the rows reading "TODAY · 7/10", then the line and link. No "Today's session done" button.
   - Later days: the label is `LAST SESSION · NOV 24` and each row shows just its score, "6/10". A drill last logged in an earlier sitting adds its own date ("6/10 · NOV 20"). The date is the day in the player's own time zone (`LocalDay`), not the UTC day.
-  - Nothing logged to show (a new plan after a retake, say): `SESSION · 25 MINUTES, 2 DRILLS` and the plain rows.
+  - Part of a session reading as today's (a subscription that ended between two drills, or the morning after a session that ran across midnight UTC): `SESSION · 25 MINUTES, 2 DRILLS`, "TODAY · 7/10" on the logged row, and the other row's last score with its date ("6/10 · NOV 24").
+  - Nothing logged to show (a new plan on a different skill, say; a drill carried over from an earlier plan keeps its numbers): `SESSION · 25 MINUTES, 2 DRILLS` and the plain rows.
 - **Dates of things the player did** (a logged session here, the day a re-test was taken on its result and in Progress's history) are shown in the player's own time zone, filled in by the browser. Calendar dates the app keeps in UTC (the re-test date, the Monday a week opens) are shown as stored.
 
 ### My Plan (tab bar PLAN active) and the anonymous plan on `/start`

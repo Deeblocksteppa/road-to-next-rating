@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { CancelSubscriptionForm } from "@/components/settings/CancelSubscriptionForm";
 import { healSubscription } from "@/lib/billing";
-import { monthYear } from "@/lib/date-format";
+import { fullDate } from "@/lib/date-format";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ export default async function ManageSubscriptionPage() {
   }
 
   const untilLabel = profile.renews_at
-    ? monthYear(profile.renews_at)
+    ? fullDate(profile.renews_at)
     : "the end of your current billing period";
   const cancelPending = profile.cancel_at_period_end === true;
 

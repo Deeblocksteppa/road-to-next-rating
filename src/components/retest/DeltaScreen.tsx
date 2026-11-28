@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { paywallHref } from "@/components/session/SessionGate";
 import { LocalDay } from "@/components/ui/LocalDay";
 import { LockedCard } from "@/components/ui/locked-card";
 import { SKILL_LABELS, SKILL_TITLES } from "@/lib/diagnoses";
@@ -82,7 +83,7 @@ export function DeltaScreen({ view }: { view: RetestView }) {
   if (!comparison) return <BaselineScreen view={view} />;
 
   const { direction, change, previous, current } = comparison;
-  const paywallHref = `/paywall?from=${encodeURIComponent(retestHref(view.diagnosisId))}`;
+  const offerHref = paywallHref(retestHref(view.diagnosisId));
   const locked = LOCKED_COPY[direction];
   const nextHref = view.isLatest ? nextPlanHref(view) : "/progress";
   const nextLabel = view.isLatest ? "See my next plan" : "Back to Progress";
@@ -155,7 +156,7 @@ export function DeltaScreen({ view }: { view: RetestView }) {
             {nextLabel}
           </Link>
           {!view.isPaid && (
-            <Link href={paywallHref} className={GHOST}>
+            <Link href={offerHref} className={GHOST}>
               {UPGRADE_LINK}
             </Link>
           )}
