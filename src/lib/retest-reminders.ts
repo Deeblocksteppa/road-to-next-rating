@@ -46,7 +46,9 @@ function isMissingColumn(err: unknown): boolean {
 }
 
 /**
- * Who gets the email: re-test reminders on, the player's newest plan by
+ * Who gets the email: an active subscription (the re-test needs one, and
+ * "Your re-test is open now. Take it" would be false for anyone else),
+ * re-test reminders on, the player's newest plan by
  * created_at (the plan `openRetestPlan` checks, so the email never says open
  * when the gate says closed), status active, date inside the window, not yet
  * sent. A finished re-test makes a newer plan with a future date, so a player
@@ -97,6 +99,7 @@ export async function findRetestReminders(
         .select("id, email")
         .in("id", batch)
         .eq("retest_reminder_enabled", true)
+        .eq("subscription_status", "active")
         .not("email", "is", null)
         .order("id")
     );

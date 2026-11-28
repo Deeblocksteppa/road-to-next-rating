@@ -1,5 +1,7 @@
 import { Resend } from "resend";
 
+import { freeSessionsReadyPhrase } from "@/lib/session-plan";
+
 /**
  * Transactional email via Resend.
  *
@@ -75,6 +77,32 @@ export function renderDrillReminder(opts: {
     {
       copy: "You're getting this because session reminders are on. Unsubscribe:",
       link: unsubscribeUrl,
+    }
+  );
+}
+
+/**
+ * The session reminder for a player without a subscription who hasn't used
+ * the free allowance: it says the free session is ready. They can't do "2
+ * sessions this week", so the weekly count would be false for them. The
+ * allowance is worded from `FREE_SESSIONS`.
+ */
+export function renderFreeSessionReminder(opts: {
+  /** "25 minutes, 2 drills" */
+  shape: string;
+  /** "Reset Ladder (15 min), Wall Reset (10 min)" */
+  drillList: string;
+  unsubscribeUrl: string;
+}): RenderedEmail {
+  const ready = freeSessionsReadyPhrase();
+  return render(
+    ready,
+    {
+      copy: `${ready} when you are. One session is ${opts.shape}: ${opts.drillList}. Log it when you're ready.`,
+    },
+    {
+      copy: "You're getting this because session reminders are on. Unsubscribe:",
+      link: opts.unsubscribeUrl,
     }
   );
 }

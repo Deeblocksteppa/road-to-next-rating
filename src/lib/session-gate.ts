@@ -79,3 +79,31 @@ export async function getSessionAccess(supabase: SupabaseClient, userId: string)
     typeof data.sessions_completed === "number" ? data.sessions_completed : 0
   );
 }
+
+/**
+ * Which session reminder an account gets today, if any. Pure, so the cron's
+ * decision can be checked without a database.
+ *
+ *   - "none": nothing to remind about. The week's sessions are done, or the
+ *     account can't start one (no subscription, no free sessions left): a
+ *     reminder that leads to the paywall is marketing, and the toggle was
+ *     switched on for reminders.
+ *   - "free": no subscription and the free allowance untouched. The email
+ *     says the free session is ready, not "2 sessions left this week".
+ *   - "weekly": the count left this week. For an account without a
+ *     subscription it is capped at the free sessions left.
+ */
+export type SessionReminder =
+  | { kind: "none" }
+  | { kind: "free" }
+  | { kind: "weekly"; sessionsLeft: number };
+
+export function sessionReminderFor(
+  access: Pick<SessionAccess, "subscribed" | "sessionsCompleted" | "freeLeft" | "canLog">,
+  sessionsLeftThisWeek: number
+): SessionReminder {
+  if (sessionsLeftThisWeek <= 0 || !access.canLog) return { kind: "none" };
+  if (access.subscribed) return { kind: "weekly", sessionsLeft: sessionsLeftThisWeek };
+  if (access.sessionsCompleted === 0) return { kind: "free" };
+  return { kind: "weekly", sessionsLeft: Math.min(sessionsLeftThisWeek, access.freeLeft) };
+}

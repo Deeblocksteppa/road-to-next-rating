@@ -24,7 +24,7 @@ import {
   sessionLoggedLine,
   soAreFreeSessionsLine,
 } from "./session-plan";
-import { recapGate, sessionAccessFrom } from "./session-gate";
+import { recapGate, sessionAccessFrom, sessionReminderFor } from "./session-gate";
 import { lastResultBefore, lastSessionOf } from "./session-recap";
 
 let pass = 0;
@@ -269,8 +269,20 @@ eq("last session: one drill only", lastSessionOf({ a: { result: 3, completedAt: 
 });
 eq("last session: nothing scored", lastSessionOf({}), null);
 
+// Which session reminder goes out.
+eq("reminder: subscriber, two left", sessionReminderFor(sessionAccessFrom(true, 4), 2), { kind: "weekly", sessionsLeft: 2 });
+eq("reminder: subscriber, week done", sessionReminderFor(sessionAccessFrom(true, 4), 0), { kind: "none" });
+eq("reminder: free, session unused", sessionReminderFor(sessionAccessFrom(false, 0), 2), { kind: "free" });
+eq("reminder: free, session used", sessionReminderFor(sessionAccessFrom(false, 1), 2), { kind: "none" });
+eq("reminder: lapsed subscriber", sessionReminderFor(sessionAccessFrom(false, 5), 2), { kind: "none" });
+eq("reminder: allowance of 2, one used, two left this week", sessionReminderFor(sessionAccessFrom(false, 1, 2), 2), {
+  kind: "weekly",
+  sessionsLeft: 1,
+});
+eq("reminder: allowance of 2, none used", sessionReminderFor(sessionAccessFrom(false, 0, 2), 2), { kind: "free" });
+
 // The recap's gate.
-const gate =(subscribed: boolean, done: number, known = true, free?: number) =>
+const gate = (subscribed: boolean, done: number, known = true, free?: number) =>
   recapGate({ subscribed, sessionsCompleted: done, known }, free);
 eq("free, session just logged: the gate, with the count", gate(false, 1), { sessionsCompleted: 1 });
 eq("free, nothing finished yet: no gate", gate(false, 0), null);

@@ -189,12 +189,13 @@ export default async function SettingsPage({
           <div className="h-px bg-line" />
           <div className="flex items-center justify-between gap-4 px-[18px] py-[15px]">
             {/* The real cadence (`reminders.ts`): one email on any day with
-                nothing logged, until the week's two sessions are done, and
-                none after the re-test date. */}
+                nothing logged, until the week's two sessions are done, none
+                after the re-test date, and none to a player who can't start
+                a session (no subscription, free session used). */}
             <span className="flex flex-col gap-1">
               <span className="text-[16px] leading-[1.4] text-ink">Session reminders</span>
               <span id="session-reminder-cadence" className="text-pretty text-[16px] leading-[1.5] text-ink-2">
-                One email a day while a session is left this week. Stops at your re-test.
+                One email a day while you have a session to do this week. Stops at your re-test.
               </span>
             </span>
             <DrillReminderToggle

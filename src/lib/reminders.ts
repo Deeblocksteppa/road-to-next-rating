@@ -2,9 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { findDrillById } from "@/lib/drill-lookup";
 import { startOfTodayUTC, startOfWeekUTC } from "@/lib/drill-sessions";
-import { renderDrillReminder, sendReminder } from "@/lib/email";
+import { renderDrillReminder, renderFreeSessionReminder, sendReminder } from "@/lib/email";
 import { loadPlanDrills } from "@/lib/plan-drills";
 import { getPlanTimeline } from "@/lib/plan-timeline";
+import { sessionAccessFrom, sessionReminderFor } from "@/lib/session-gate";
 import {
   SESSIONS_PER_WEEK,
   countSessions,
@@ -21,7 +22,8 @@ export interface ReminderRunSummary {
   /** Dry runs only: how many would have gone. */
   wouldSend: number;
   /** Eligible profiles that didn't need a nudge (no plan, done today, all
-   *  sessions done this week, or the re-test date has arrived). */
+   *  sessions done this week, the re-test date has arrived, or no session
+   *  the account can start: no subscription and no free sessions left). */
   skipped: number;
   /** Sends that threw (bad address, Resend error) — logged, never fatal. */
   errors: number;
@@ -32,9 +34,14 @@ export interface ReminderRunSummary {
  *   • has drill_reminder_enabled on,
  *   • has an active (not completed/abandoned) plan with drills,
  *   • has NOT logged anything today, and
- *   • has completed fewer than `SESSIONS_PER_WEEK` sessions this week, and
+ *   • has completed fewer than `SESSIONS_PER_WEEK` sessions this week,
+ *   • can start a session: a subscription, or free sessions left
+ *     (`sessionReminderFor`). A player who can't gets nothing: a reminder that
+ *     leads to the paywall is marketing. One who hasn't used the free
+ *     allowance gets "Your first session is ready", not a weekly count; and
  *   • hasn't passed the plan's re-test date. On the date itself the re-test
- *     email goes instead, unless re-test reminders are off.
+ *     email goes instead, for a subscriber with re-test reminders on (nobody
+ *     else gets one).
  *
  * A session is every drill on the plan logged on one day (`session-plan.ts`),
  * so the email describes the whole session — its length and each drill —
@@ -60,7 +67,7 @@ export async function runDrillReminders(
   // 1. Opted-in users with an address to send to.
   const { data: profiles, error: profilesError } = await admin
     .from("profiles")
-    .select("id, email, retest_reminder_enabled")
+    .select("id, email, retest_reminder_enabled, subscription_status, sessions_completed")
     .eq("drill_reminder_enabled", true)
     .not("email", "is", null);
   if (profilesError) throw profilesError;
@@ -142,8 +149,14 @@ export async function runDrillReminders(
     // Session reminders stop after the re-test date. On the date itself, one
     // email is enough. This reads the toggle, not whether the re-test email went
     // out, so a rerun of the cron later that day doesn't send this one instead.
+    const access = sessionAccessFrom(
+      user.subscription_status === "active",
+      typeof user.sessions_completed === "number" ? user.sessions_completed : 0
+    );
     const days = plan.daysUntilRetest;
-    if (days !== null && (days < 0 || (days === 0 && user.retest_reminder_enabled))) {
+    // The re-test email goes only to a subscriber (`findRetestReminders`).
+    const retestEmailToday = days === 0 && user.retest_reminder_enabled && access.subscribed;
+    if (days !== null && (days < 0 || retestEmailToday)) {
       summary.skipped++;
       continue;
     }
@@ -167,8 +180,9 @@ export async function runDrillReminders(
       loggedThisWeekByPlan.get(plan.id) ?? [],
       planDrills.length
     );
-    const sessionsLeft = SESSIONS_PER_WEEK - done;
-    if (sessionsLeft <= 0) {
+    // And none the account can start means no nudge either.
+    const reminder = sessionReminderFor(access, SESSIONS_PER_WEEK - done);
+    if (reminder.kind === "none") {
       summary.skipped++;
       continue;
     }
@@ -186,14 +200,16 @@ export async function runDrillReminders(
         diagnosis_id: plan.diagnosisId,
       });
       const links = unsubscribeLinks(user.id, "drill");
+      const session = {
+        shape: sessionShape(planDrills),
+        drillList: prescribed.map((d) => `${d.name} (${d.duration})`).join(", "),
+        unsubscribeUrl: links.page,
+      };
       await sendReminder(
         user.email as string,
-        renderDrillReminder({
-          sessionsLeft,
-          shape: sessionShape(planDrills),
-          drillList: prescribed.map((d) => `${d.name} (${d.duration})`).join(", "),
-          unsubscribeUrl: links.page,
-        }),
+        reminder.kind === "free"
+          ? renderFreeSessionReminder(session)
+          : renderDrillReminder({ sessionsLeft: reminder.sessionsLeft, ...session }),
         links.oneClick
       );
       summary.sent++;
