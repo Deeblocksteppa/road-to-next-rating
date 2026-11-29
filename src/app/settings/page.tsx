@@ -9,7 +9,7 @@ import { RetestReminderToggle } from "@/components/settings/RetestReminderToggle
 import { healSubscription } from "@/lib/billing";
 import { SUPPORT_MAILTO } from "@/lib/contact";
 import { monthYear } from "@/lib/date-format";
-import { freeRemindersLine } from "@/lib/session-plan";
+import { FREE_SESSIONS, freeRemindersLine } from "@/lib/session-plan";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,7 +26,7 @@ function endedNotice(
   if (healed) return "Your subscription had already ended. Nothing more will be charged.";
   if (!hadSubscription) return null;
   if (billing === "resume_ended") {
-    return "Your subscription has ended, so it can't be resumed. You're on the free plan now.";
+    return "Your subscription has ended, so it can't be resumed. Your account is free now.";
   }
   if (billing === "ended") {
     return "Your subscription had already ended. Nothing more will be charged.";
@@ -79,6 +79,19 @@ export default async function SettingsPage({
     : drillPref?.drill_reminder_enabled ?? true;
 
   const isPaid = profile?.subscription_status === "active";
+
+  // Whether a session reminder can reach this account at all: a subscription,
+  // or a free session still to do (`sessionReminderFor`). When it can't, the
+  // switch would control nothing, so the row is not shown. Best-effort like
+  // the reads above: if the count can't be read, the row shows.
+  const { data: counter, error: counterError } = await supabase
+    .from("profiles")
+    .select("sessions_completed")
+    .eq("id", user.id)
+    .maybeSingle();
+  const sessionsCompleted = counterError ? null : counter?.sessions_completed;
+  const canGetSessionReminders =
+    isPaid || typeof sessionsCompleted !== "number" || sessionsCompleted < FREE_SESSIONS;
   // Only ever on the free state, so a stale or hand-typed URL can't contradict
   // a live subscription.
   const notice = isPaid ? null : endedNotice(searchParams.billing, healed, !!profile?.stripe_customer_id);
@@ -173,7 +186,11 @@ export default async function SettingsPage({
         )}
       </section>
 
-      {/* NOTIFICATIONS */}
+      {/* NOTIFICATIONS. A subscriber has both rows. Without a subscription
+          there is no re-test email, and once the free session is used there
+          is no session reminder either: with nothing to switch, the group is
+          not shown. */}
+      {canGetSessionReminders && (
       <section className="flex flex-col gap-2.5">
         <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3">
           Notifications
@@ -215,6 +232,7 @@ export default async function SettingsPage({
           </div>
         </div>
       </section>
+      )}
 
       {/* SUPPORT */}
       <section className="flex flex-col gap-2.5">

@@ -159,7 +159,7 @@ export default async function PlanPage({
               subscriptionEnded: ended,
               // Under a re-test the player can take, Start session is secondary.
               startSecondary: retestOpen && !retestLocked,
-              gateLink: !lockedRetest,
+              showGate: !lockedRetest,
               // The locked banner, when it shows, carries the one link to the paywall.
               showDeal: access.known && !access.subscribed && access.freeLeft > 0 && !lockedRetest,
               // Two sessions a week is a subscriber's target.

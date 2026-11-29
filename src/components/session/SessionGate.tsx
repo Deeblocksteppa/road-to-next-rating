@@ -23,38 +23,24 @@ export function paywallHref(from: string, pitch?: "retest"): string {
  * button. The offer with the accent is on the recap of the last free session;
  * here the screen only has to be honest and leave one way on. It replaces the
  * start button and any line about "the next session": nothing on a blocked
- * screen promises one.
+ * screen promises one. Once the re-test date has come, the locked re-test
+ * block or banner is the screen's one offer and this is not shown at all.
  *
  * `ended`: the player had a subscription and it has ended
  * (`subscriptionHasEnded`). They read that, not a line about a free session.
  */
-export function SessionGate({
-  from,
-  ended = false,
-  link = true,
-}: {
-  from: string;
-  ended?: boolean;
-  /**
-   * False when the screen already carries the link to the paywall (the
-   * locked re-test block): the sentence stays, so the player still reads
-   * why there is no start button, and the screen makes one offer.
-   */
-  link?: boolean;
-}) {
+export function SessionGate({ from, ended = false }: { from: string; ended?: boolean }) {
   return (
     <div className="flex flex-col gap-1">
       <p className="text-pretty text-[16px] leading-[1.6] text-ink">
         {ended ? SUBSCRIPTION_ENDED_GATE_LINE : freeSessionsGateLine()}
       </p>
-      {link && (
-        <Link
-          href={paywallHref(from)}
-          className="inline-flex min-h-11 items-center self-start text-[15px] text-ink-2 underline decoration-line-hover underline-offset-4 transition-colors hover:text-ink"
-        >
-          {FULL_PROGRAM_LINK}
-        </Link>
-      )}
+      <Link
+        href={paywallHref(from)}
+        className="inline-flex min-h-11 items-center self-start text-[15px] text-ink-2 underline decoration-line-hover underline-offset-4 transition-colors hover:text-ink"
+      >
+        {FULL_PROGRAM_LINK}
+      </Link>
     </div>
   );
 }

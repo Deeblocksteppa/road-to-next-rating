@@ -5,7 +5,12 @@ import { startOfTodayUTC, startOfWeekUTC } from "@/lib/drill-sessions";
 import { renderDrillReminder, renderFreeSessionReminder, sendReminder } from "@/lib/email";
 import { loadPlanDrills } from "@/lib/plan-drills";
 import { getPlanTimeline } from "@/lib/plan-timeline";
-import { sessionAccessFrom, sessionReminderFor, utcDaysBetween } from "@/lib/session-gate";
+import {
+  sessionAccessFrom,
+  sessionReminderFor,
+  sessionReminderKey,
+  utcDaysBetween,
+} from "@/lib/session-gate";
 import {
   SESSIONS_PER_WEEK,
   countSessions,
@@ -225,9 +230,10 @@ export async function runDrillReminders(
           ? renderFreeSessionReminder(session)
           : renderDrillReminder({ sessionsLeft: reminder.sessionsLeft, ...session }),
         links.oneClick,
-        // One per account per scheduled day: a second cron run that day
-        // sends nothing (Resend drops a repeated key for 24 hours).
-        reminder.kind === "free" ? `free-session-reminder/${user.id}/day-${daysSinceSignup}` : undefined
+        // One per account per day, for every kind of reminder: a second
+        // cron run that day sends nothing (Resend drops a repeated key for
+        // 24 hours).
+        sessionReminderKey(user.id as string, reminder, daysSinceSignup)
       );
       summary.sent++;
     } catch (err) {

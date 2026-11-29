@@ -130,3 +130,26 @@ export function utcDaysBetween(fromIso: string, to: Date = new Date()): number |
   const day = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   return Math.round((day(to) - day(from)) / (24 * 60 * 60 * 1000));
 }
+
+/**
+ * The key a session reminder is sent under, so a second cron run on the same
+ * day sends nothing twice (the email provider drops a repeat of a key for 24
+ * hours). Stable for an account within a UTC day, different the next day:
+ *
+ *   - "weekly" (a subscriber's daily reminder, or a partly used allowance):
+ *     the account and the UTC day;
+ *   - "free": the account and which of the scheduled days it is, so the three
+ *     reminders can never become four.
+ *
+ * Undefined when there is nothing to send.
+ */
+export function sessionReminderKey(
+  userId: string,
+  reminder: SessionReminder,
+  daysSinceSignup: number | null,
+  now: Date = new Date()
+): string | undefined {
+  if (reminder.kind === "free") return `free-session-reminder/${userId}/day-${daysSinceSignup}`;
+  if (reminder.kind === "weekly") return `session-reminder/${userId}/${now.toISOString().slice(0, 10)}`;
+  return undefined;
+}

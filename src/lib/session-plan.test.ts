@@ -27,7 +27,13 @@ import {
   sessionLoggedLine,
   soAreFreeSessionsLine,
 } from "./session-plan";
-import { recapGate, sessionAccessFrom, sessionReminderFor, utcDaysBetween } from "./session-gate";
+import {
+  recapGate,
+  sessionAccessFrom,
+  sessionReminderFor,
+  sessionReminderKey,
+  utcDaysBetween,
+} from "./session-gate";
 import { blockedHomeRows, lastResultBefore, lastSessionOf } from "./session-recap";
 
 let pass = 0;
@@ -388,6 +394,24 @@ eq("days since signup: a week", utcDaysBetween("2026-11-21T10:00:00Z", at("2026-
 eq("days since signup: unreadable", utcDaysBetween("nope", at("2026-11-28T09:00:00Z")), null);
 eq("settings, free reminders, 1", freeRemindersLine(1), "Up to three reminders to start your first session.");
 eq("settings, free reminders, 2", freeRemindersLine(2), "Up to three reminders to start your first 2 sessions.");
+
+// The key a reminder is sent under: one per account per UTC day.
+{
+  const weekly = { kind: "weekly", sessionsLeft: 2 } as const;
+  const morning = at("2026-11-28T08:00:00Z");
+  const evening = at("2026-11-28T23:59:00Z");
+  const nextDay = at("2026-11-29T00:01:00Z");
+  eq("key: subscriber, same account and UTC day, any hour: one key", sessionReminderKey("u1", weekly, 40, morning), sessionReminderKey("u1", weekly, 40, evening));
+  eq("key: subscriber, the key itself", sessionReminderKey("u1", weekly, 40, morning), "session-reminder/u1/2026-11-28");
+  eq("key: subscriber, the next UTC day is a new key", sessionReminderKey("u1", weekly, 41, nextDay), "session-reminder/u1/2026-11-29");
+  eq("key: subscriber, the count left does not change the key", sessionReminderKey("u1", { kind: "weekly", sessionsLeft: 1 }, 40, morning), "session-reminder/u1/2026-11-28");
+  eq("key: subscriber, another account is another key", sessionReminderKey("u2", weekly, 40, morning), "session-reminder/u2/2026-11-28");
+  eq("key: subscriber, signup day unknown still has a key", sessionReminderKey("u1", weekly, null, morning), "session-reminder/u1/2026-11-28");
+  eq("key: free, by scheduled day", sessionReminderKey("u1", { kind: "free" }, 3, morning), "free-session-reminder/u1/day-3");
+  eq("key: free, same day later: one key", sessionReminderKey("u1", { kind: "free" }, 3, evening), "free-session-reminder/u1/day-3");
+  eq("key: free and weekly never share a key", sessionReminderKey("u1", { kind: "free" }, 3, morning) === sessionReminderKey("u1", weekly, 3, morning), false);
+  eq("key: nothing to send, no key", sessionReminderKey("u1", { kind: "none" }, 3, morning), undefined);
+}
 
 // The recap's gate.
 const gate = (subscribed: boolean, done: number, known = true, free?: number) =>
