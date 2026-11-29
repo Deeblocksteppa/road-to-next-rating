@@ -1,8 +1,15 @@
 import { fullDate } from "@/lib/date-format";
 
 /**
- * The date on all three legal pages, and the version a sign-up agrees to. Set
- * to the merge date: re-dating is this one line.
+ * The date on all three legal pages, and the version a sign-up agrees to.
+ * Re-dating is this one line.
+ *
+ * SET AT DEPLOY. The Terms, Privacy Policy and Refund Policy were rewritten
+ * for batch E (a limited number of free guided sessions; the rest and the
+ * re-test need a subscription). They take effect the day that ships, so this
+ * must be changed to the deploy date in the deploy itself, not before: until
+ * then the pages carry the new text under the old date. It is a deploy-day
+ * step in `docs/STATUS.md`. Format: "YYYY-MM-DD".
  */
 export const LEGAL_EFFECTIVE_DATE = "2026-10-30";
 

@@ -270,7 +270,7 @@ The full order, phase by phase and step by step, is in §10.
 | 9 | ~~**Accepted.** A sitting already started can be finished after a subscription ends.~~ **Reversed 2026-11-27 (KC, on the Codex review of `6d200a4`).** The gate is a subscription or free sessions left, nothing else. A subscriber who lapses mid-sitting cannot log the remaining drill. The exception was the opening for the multi-plan bypass (start a sitting on several plans while under the allowance, finish them all). Score updates to a drill already logged stay allowed for everyone. |
 | 10 | **Accepted.** The read-only drill pages stay free; the paywall sells the guided record and the re-test, not "more drills". |
 | 11 | **"Full program"**, not "full plan" (the full plan view is free, so that name would be false). In the app and as the Stripe product's display name: "Full program". Terms and the paywall disclosure say **"the subscription"**, with no product name. The Settings row label ("Plan" today, `settings/page.tsx:155`, `:161`) becomes **"Subscription"**. The Progress tab keeps its name: it is a screen, no longer the product. The Stripe rename is a dashboard step for KC, not code (same place as the batch 1 leftover H6, the product description). |
-| 12 | **Own phase, last in the batch, cuttable.** No paywall or landing copy may mention the four-skill breakdown unless that phase ships; the line is added to the paywall's list and the landing's paid list inside that phase's own commit, so cutting the phase cuts the claim. Copy rows 8 and 17 are bound by this. |
+| 12 | **Cut from this batch (KC, 2026-11-28).** The day-0 four-skill breakdown is not built and phase 12 is removed from batch E. No copy mentions it: checked 2026-11-28 across `src/` (the only "skills" wording is the re-test result's existing breakdown, the landing's explanation of how the score is worked out, and one story). Originally: own phase, last in the batch, cuttable. No paywall or landing copy may mention the four-skill breakdown unless that phase ships; the line is added to the paywall's list and the landing's paid list inside that phase's own commit, so cutting the phase cuts the claim. Copy rows 8 and 17 are bound by this. |
 | 13 | **Accepted.** The plan's rows stay as they are; Home and the recap drop the weekly count for a free player once the session is used. |
 | 14 | **Accepted.** "See plans" on the recap goes to `/paywall?from=/plan`, with a session pitch variant. |
 | 15 | **Home only.** The last number and date on Home's drill rows ("LAST · 7/10 · Nov 24"), for every tier. Not on Progress. |
@@ -361,7 +361,7 @@ One commit per phase on a branch `ux-batch-e`, a reviewer subagent pass after ea
 | 9 | Reminders | `src/lib/reminders.ts` (no email to a player who can't start a session; count capped at free sessions left), `src/lib/retest-reminders.ts` (subscribers only), `src/lib/email.ts` wording, the Settings reminder description. | Both crons in dry-run against seeded accounts: free day 0 (would send, "1 session left"), free after session 1 (skipped), subscriber (unchanged), free on the re-test date (skipped). |
 | 10 | Landing | Pricing section: heading, body, FREE and PAID lists, "No trial clock.", the "offered inside the app…" line, the gating comment (`sections.tsx:362-397`, `:432-502`); the two re-test sections' wording. Still no checkout link (rule 7); every example keeps its `ExampleTag` (rule 6). | `/verify` on the landing at 375 and 1440. Each line read against the gates as built, and the comment rewritten from that read. |
 | 11 | Legal pages | Terms and Privacy as in §12 (Refunds: wording only, if the parent wants it); `LEGAL_EFFECTIVE_DATE` in `src/lib/legal.ts` (which is also `TERMS_VERSION`). | The parent's read of §12, sentence by sentence. `/verify` on the three pages. |
-| 12 | Four-skill breakdown (**cuttable**) | The day-0 breakdown for subscribers, levels sent only to a subscriber; and, in this same commit, its one line in the paywall's list and the landing's PAID list. Cutting this phase cuts those lines with it. | Payload check: a free player's HTML and RSC carry no levels. `/verify`. |
+| 12 | ~~Four-skill breakdown~~ **Cut from this batch (KC, 2026-11-28).** Not built. | The day-0 breakdown for subscribers, levels sent only to a subscriber; and, in this same commit, its one line in the paywall's list and the landing's PAID list. Cutting this phase cuts those lines with it. | Payload check: a free player's HTML and RSC carry no levels. `/verify`. |
 | — | Docs | `docs/STATUS.md`, `Design/DESIGN_SYSTEM.md` and `DESIGN.md` for the changed screens. | — |
 
 Then: `/verify` across every changed screen with `/test-user` accounts (free day 0, free after session 1 the same day and the next, subscriber, lapsed), cleanup confirmed, and "Codex review recommended: `ux-batch-e`" (it touches free vs paid, the paywall, and rebuilds Home's states).
@@ -472,10 +472,27 @@ How to read the result:
 
 ## 12. Terms, Privacy and Refunds: every sentence that changes
 
-**Read and approved by the parent (KC, 2026-11-28).** Phase 11 uses the approved wording, and the effective date on all three pages (T8) is the deploy date. Two choices came with the approval and are **not recorded yet**: KC's message carried both as unfilled placeholders, and phase 11 is on hold (KC, 2026-11-28: "Do not build phase 11 (legal) yet"), so they are asked again before it is built:
+**Read and approved by the parent (KC, 2026-11-28), with these decisions. Built in phase 11.**
 
-- **"First" wording** in T2, T4 and P3: generic, or "your first session" as the table has it (note 1 below).
-- **T6, the added Terms promise sentence:** keep or drop (note 2 below).
+- **Generic wording, no number.** No legal sentence says "first". The allowance is "a limited number of free guided sessions, shown in the app". T2 and T4 as built are below; they replace the "Proposed" column for those rows.
+- **T6 is dropped.** The Terms make no promise about what stays after a subscription ends; the "Cancel anytime" paragraph is unchanged. The app behaves the same.
+- **The sign-up fine print is included** (`ConsentLine.tsx`): "We'll email you session reminders; turn them off anytime."
+- **Effective date: set at deploy.** `LEGAL_EFFECTIVE_DATE` in `src/lib/legal.ts` is one constant with a "SET AT DEPLOY" note; its value is not changed in phase 11.
+- **The two bracketed drafting notes are not touched** (Privacy, "[CONFIRM: Supabase and Vercel regions]"; Refunds, "[TRUE ONCE STRIPE'S RENEWAL EMAILS ARE ON IN THE LIVE ACCOUNT]"). They are a separate fix. R5 changes the sentence before the Refunds note and leaves the note as it is.
+- **R1 to R5 are applied** (the wording-only rows), with the rest of the table.
+
+**As built, where it differs from the table's "Proposed" column:**
+
+| # | As built |
+|---|---|
+| T2 | "…guided practice sessions, and a re-test. The assessment, your diagnosis and your training plan are free. An account includes a limited number of free guided sessions, shown in the app. More guided sessions, and the re-test, need a subscription (section 5)." |
+| T4 | "Some parts of the Service need a subscription: guided sessions beyond the limited number of free guided sessions shown in the app, the re-test and the plan that follows it, and your progress history. What the subscription includes, its price and its billing period (monthly or yearly) are shown before you buy." |
+| T6 | Not added. |
+| P3 | "Session reminders are on by default. With a subscription, we send them while you have a session to do, and they stop after your re-test date; we also send one re-test reminder when your re-test opens. Without a subscription, we send at most three session reminders, in the week after you sign up, and only while you have a free guided session left. You can turn reminders off in Settings, and every reminder has an unsubscribe link that works without signing in." |
+
+**P3 needs the parent's read again.** The approved sentence said reminders go out "while you have a session you can start … until you have used your free session", and that Settings turns "either" off. Two things changed after the approval (KC's second design check, 2026-11-28): a player without a subscription now gets at most three reminders, on days 1, 3 and 7 after sign-up; and the re-test reminder switch shows only to a subscriber. The approved sentence would have promised more email than is sent and named a switch a free player doesn't have, so P3 was rewritten to say what happens. It names "at most three" and "the week after you sign up": if `FREE_REMINDER_DAYS` changes, this sentence is re-read.
+
+Not in the table and left as it is: Privacy, "your plan type (monthly or yearly)", where "plan" means the billing period.
 
 For the parent to read. Left is the text on the site today, right is the proposed text. Nothing here is final until read. Three kinds of change: **Needed** (the old sentence would be false or would leave out what is now paid), **Added** (a new sentence), and **Wording** (true either way; "paid plan" becomes "subscription" so one word means one thing, now that the training plan is free to view and the word "plan" would otherwise mean both).
 

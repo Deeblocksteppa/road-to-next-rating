@@ -9,15 +9,16 @@ export const metadata: Metadata = {
 export default function Refunds() {
   return (
     <LegalPage title="Refund Policy">
-      <LegalSection title="Yearly plan">
+      <LegalSection title="Yearly subscription">
         <p>
           If you&apos;re not happy, email us within 14 days of any yearly charge (your first
           payment or a renewal) and we&apos;ll refund that charge in full. When we refund a
-          yearly charge, we also cancel the plan, so it won&apos;t renew and paid features end.
+          yearly charge, we also cancel the subscription, so it won&apos;t renew and paid features
+          end.
         </p>
       </LegalSection>
 
-      <LegalSection title="Monthly plan">
+      <LegalSection title="Monthly subscription">
         <p>
           Monthly payments aren&apos;t refunded, including for a partly used month. You can
           cancel anytime, and you keep paid features until the end of the month you paid for.
@@ -27,7 +28,7 @@ export default function Refunds() {
       <LegalSection title="Mistakes on our side">
         <p>
           If you were charged twice, charged after you cancelled, or charged in error,
-          we&apos;ll refund it, whichever plan you&apos;re on.
+          we&apos;ll refund it, whether you pay monthly or yearly.
         </p>
       </LegalSection>
 
@@ -38,15 +39,16 @@ export default function Refunds() {
           doesn&apos;t refund past payments; use the steps below for that.
         </p>
         <p>
-          Deleting your account also cancels your plan, but it ends paid features right away.
+          Deleting your account also cancels your subscription, but it ends paid features right
+          away.
           If you only want to stop paying, cancel instead.
         </p>
       </LegalSection>
 
-      <LegalSection title="Before your yearly plan renews">
+      <LegalSection title="Before your yearly subscription renews">
         <p>
-          We&apos;ll email you before your yearly plan renews, so a renewal never comes as a
-          surprise. [TRUE ONCE STRIPE&apos;S RENEWAL EMAILS ARE ON IN THE LIVE ACCOUNT]
+          We&apos;ll email you before your yearly subscription renews, so a renewal never comes as
+          a surprise. [TRUE ONCE STRIPE&apos;S RENEWAL EMAILS ARE ON IN THE LIVE ACCOUNT]
         </p>
       </LegalSection>
 

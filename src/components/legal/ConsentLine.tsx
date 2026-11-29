@@ -11,8 +11,8 @@ export function ConsentLine() {
     <p data-fine-print className="text-[14px] leading-[1.5] text-ink-2">
       By creating an account, you confirm you&apos;re 13 or older and agree to our{" "}
       <FlowLink href="/terms">Terms</FlowLink> and{" "}
-      <FlowLink href="/privacy">Privacy Policy</FlowLink>. We&apos;ll email you session reminders
-      while your plan is active; turn them off anytime.
+      <FlowLink href="/privacy">Privacy Policy</FlowLink>. We&apos;ll email you session reminders;
+      turn them off anytime.
     </p>
   );
 }

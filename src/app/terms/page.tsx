@@ -28,7 +28,7 @@ export default function Terms() {
       <LegalSection title="1. Who can use the Service">
         <p>
           You must be at least 13 years old. If you are under 18, a parent or guardian must agree
-          to these terms for you, and only a parent or guardian may buy a paid plan.
+          to these terms for you, and only a parent or guardian may buy a subscription.
         </p>
       </LegalSection>
 
@@ -43,7 +43,10 @@ export default function Terms() {
       <LegalSection title="3. What the Service is, and what it isn't">
         <p>
           Road to Next Rating gives you an assessment, a diagnosis of the skill most likely
-          holding you back, a training plan, guided practice sessions, and a re-test.
+          holding you back, a training plan, guided practice sessions, and a re-test. The
+          assessment, your diagnosis and your training plan are free. An account includes a
+          limited number of free guided sessions, shown in the app. More guided sessions, and the
+          re-test, need a subscription (section 5).
         </p>
         <LegalList>
           <li>
@@ -73,14 +76,16 @@ export default function Terms() {
         </p>
       </LegalSection>
 
-      <LegalSection title="5. Paid plan">
+      <LegalSection title="5. Subscription">
         <p>
-          Our paid plan (&quot;Progress&quot;) is a subscription. The price and billing period
+          Some parts of the Service need a subscription: guided sessions beyond the limited number
+          of free guided sessions shown in the app, the re-test and the plan that follows it, and
+          your progress history. What the subscription includes, its price and its billing period
           (monthly or yearly) are shown before you buy.
         </p>
         <LegalList>
           <li>
-            <Lead>It renews automatically.</Lead> Your plan renews at the end of each billing
+            <Lead>It renews automatically.</Lead> Your subscription renews at the end of each billing
             period at the then-current price until you cancel.
           </li>
           <li>
@@ -132,11 +137,11 @@ export default function Terms() {
       <LegalSection title="8. Deleting your account">
         <p>
           You can delete your account at any time in Settings. Deleting your account cancels any
-          paid plan right away, and paid features end immediately. If you delete within 14 days
+          subscription right away, and paid features end immediately. If you delete within 14 days
           of a yearly charge, you can still ask for a refund under our{" "}
           <LegalLink href="/refunds">Refund Policy</LegalLink>. Otherwise, unused time is not
-          refunded, so if you only want to stop paying, cancel your plan instead and keep using it
-          until the period ends.
+          refunded, so if you only want to stop paying, cancel your subscription instead and keep
+          using it until the period ends.
         </p>
         <p>
           We may suspend or close an account that breaks these terms. If we close your account

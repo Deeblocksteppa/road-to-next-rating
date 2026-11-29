@@ -49,11 +49,11 @@ export default function Privacy() {
           terms.
         </p>
         <p>
-          <Lead>Your practice.</Lead> The drill results you log and when you logged them, plus
-          your re-test answers and results.
+          <Lead>Your practice.</Lead> The drill results you log and when you logged them, a count
+          of the sessions you have completed, plus your re-test answers and results.
         </p>
         <p>
-          <Lead>Payments.</Lead> If you buy a paid plan, Stripe collects your payment details. We
+          <Lead>Payments.</Lead> If you buy a subscription, Stripe collects your payment details. We
           never see your full card number. We store your Stripe customer and subscription IDs,
           your plan type (monthly or yearly), its status, and your renewal date.
         </p>
@@ -123,10 +123,12 @@ export default function Privacy() {
             needs them.
           </li>
           <li>
-            Session reminders are on by default while your plan is active, and they stop after
-            your re-test date. We send one re-test reminder when your re-test opens. You can turn
-            either off in Settings, and every reminder has an unsubscribe link that works without
-            signing in.
+            Session reminders are on by default. With a subscription, we send them while you have
+            a session to do, and they stop after your re-test date; we also send one re-test
+            reminder when your re-test opens. Without a subscription, we send at most three
+            session reminders, in the week after you sign up, and only while you have a free
+            guided session left. You can turn reminders off in Settings, and every reminder has an
+            unsubscribe link that works without signing in.
           </li>
           <li>Billing emails (receipts and renewal notices) come from Stripe.</li>
         </LegalList>
@@ -161,7 +163,7 @@ export default function Privacy() {
         <p>
           Go to Settings and choose Delete account. This deletes your account, answers, diagnoses,
           plans, and practice logs, signs you out, and clears your result from that browser. It
-          also cancels any paid plan right away (see our <LegalLink href="/terms">Terms</LegalLink>
+          also cancels any subscription right away (see our <LegalLink href="/terms">Terms</LegalLink>
           ). Payment records stay with Stripe as described above, and copies in backups expire on
           their normal schedule.
         </p>

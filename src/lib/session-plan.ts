@@ -46,9 +46,8 @@ export const PLAN_SESSIONS = PLAN_WEEKS * SESSIONS_PER_WEEK;
  * where it is enforced, and every screen or email that states the allowance
  * reads it from here (`freeSessionsPhrase`). Never type the number by hand.
  *
- * Changing it: Terms §3 and §5 and the Privacy page's reminders sentence say
- * "your first" in words on purpose. They must be re-read and the legal
- * effective date moved (`src/lib/legal.ts`) in the same change. Above 1,
+ * Changing it needs no legal edit: Terms §3 and §5 say "a limited number of
+ * free guided sessions, shown in the app" and name no number. Above 1,
  * two states exist that the owner has not worded: the session reminder for a
  * partly used allowance (`sessionReminderFor`, "One session left this week")
  * and the recap with the re-test date reached and a free session left
@@ -101,6 +100,10 @@ export const SUBSCRIPTION_ENDED_GATE_LINE =
  * The days after sign-up on which a player without a subscription, with the
  * free allowance untouched, is reminded to start. Day 0 is the day the
  * account was made (UTC days). Three reminders, then none.
+ *
+ * The Privacy Policy states this in words ("at most three session reminders,
+ * in the week after you sign up"). Changing the list means re-reading that
+ * sentence and moving the legal effective date (`src/lib/legal.ts`).
  */
 export const FREE_REMINDER_DAYS: readonly number[] = [1, 3, 7];
 
