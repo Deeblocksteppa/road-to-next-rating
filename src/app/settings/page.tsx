@@ -9,6 +9,7 @@ import { RetestReminderToggle } from "@/components/settings/RetestReminderToggle
 import { healSubscription } from "@/lib/billing";
 import { SUPPORT_MAILTO } from "@/lib/contact";
 import { monthYear } from "@/lib/date-format";
+import { freeRemindersLine } from "@/lib/session-plan";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { createClient } from "@/lib/supabase/server";
 
@@ -178,24 +179,33 @@ export default async function SettingsPage({
           Notifications
         </p>
         <div className="flex flex-col rounded-2xl border border-line bg-surface">
-          <div className="flex items-center justify-between gap-4 px-[18px] py-[15px]">
-            <span className="text-[16px] leading-[1.4] text-ink">
-              Email me when my re-test opens
-            </span>
-            <RetestReminderToggle
-              initialEnabled={profile?.retest_reminder_enabled ?? true}
-            />
-          </div>
-          <div className="h-px bg-line" />
+          {/* Subscribers only: the re-test email goes to no one else
+              (`findRetestReminders`), so the switch would promise nothing. */}
+          {isPaid && (
+            <>
+              <div className="flex items-center justify-between gap-4 px-[18px] py-[15px]">
+                <span className="text-[16px] leading-[1.4] text-ink">
+                  Email me when my re-test opens
+                </span>
+                <RetestReminderToggle
+                  initialEnabled={profile?.retest_reminder_enabled ?? true}
+                />
+              </div>
+              <div className="h-px bg-line" />
+            </>
+          )}
           <div className="flex items-center justify-between gap-4 px-[18px] py-[15px]">
             {/* The real cadence (`reminders.ts`): one email on any day with
                 nothing logged, until the week's two sessions are done, none
-                after the re-test date, and none to a player who can't start
-                a session (no subscription, free session used). */}
+                after the re-test date. Without a subscription: three at most,
+                on days 1, 3 and 7 after sign-up, while the free session is
+                unused. */}
             <span className="flex flex-col gap-1">
               <span className="text-[16px] leading-[1.4] text-ink">Session reminders</span>
               <span id="session-reminder-cadence" className="text-pretty text-[16px] leading-[1.5] text-ink-2">
-                One email a day while you have a session to do this week. Stops at your re-test.
+                {isPaid
+                  ? "One email a day while you have a session to do this week. Stops at your re-test."
+                  : freeRemindersLine()}
               </span>
             </span>
             <DrillReminderToggle

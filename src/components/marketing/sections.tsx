@@ -464,7 +464,7 @@ export function Pricing() {
           <p className="mt-6 font-display text-[48px] font-extrabold leading-none tabular-nums text-ink">
             $0
           </p>
-          <p className="mt-3 text-[16px] leading-[1.5] text-ink-2">No card. No time limit.</p>
+          <p className="mt-3 text-[16px] leading-[1.5] text-ink-2">No card needed.</p>
           <div className="mt-8">
             <TierList items={FREE} tone="ink-1" />
           </div>

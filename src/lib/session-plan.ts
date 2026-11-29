@@ -97,6 +97,24 @@ export function freeSessionsGateLine(n: number = FREE_SESSIONS): string {
 export const SUBSCRIPTION_ENDED_GATE_LINE =
   "Your subscription has ended. The Full program is every session, and your re-test.";
 
+/**
+ * The days after sign-up on which a player without a subscription, with the
+ * free allowance untouched, is reminded to start. Day 0 is the day the
+ * account was made (UTC days). Three reminders, then none.
+ */
+export const FREE_REMINDER_DAYS: readonly number[] = [1, 3, 7];
+
+/**
+ * Settings, under "Session reminders", for a player without a subscription:
+ * "Up to three reminders to start your first session." The count comes from
+ * `FREE_REMINDER_DAYS` and the allowance from `FREE_SESSIONS`.
+ */
+export function freeRemindersLine(n: number = FREE_SESSIONS): string {
+  const words = ["zero", "one", "two", "three", "four", "five", "six", "seven"];
+  const count = FREE_REMINDER_DAYS.length;
+  return `Up to ${words[count] ?? count} reminder${count === 1 ? "" : "s"} to start your ${freeSessionsNoun(n)}.`;
+}
+
 /** "first", "second" … "tenth", then "11th", "22nd". */
 export function ordinalWord(n: number): string {
   const words = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];

@@ -5,7 +5,7 @@ import { startOfTodayUTC, startOfWeekUTC } from "@/lib/drill-sessions";
 import { renderDrillReminder, renderFreeSessionReminder, sendReminder } from "@/lib/email";
 import { loadPlanDrills } from "@/lib/plan-drills";
 import { getPlanTimeline } from "@/lib/plan-timeline";
-import { sessionAccessFrom, sessionReminderFor } from "@/lib/session-gate";
+import { sessionAccessFrom, sessionReminderFor, utcDaysBetween } from "@/lib/session-gate";
 import {
   SESSIONS_PER_WEEK,
   countSessions,
@@ -40,10 +40,11 @@ export interface ReminderRunSummary {
  *   • can start a session: a subscription, or free sessions left
  *     (`sessionReminderFor`). A player who can't gets nothing: a reminder that
  *     leads to the paywall is marketing. One who hasn't used the free
- *     allowance gets "Your first session is ready", not a weekly count; and
+ *     allowance gets "Your first session is ready", not a weekly count, and
+ *     only on days 1, 3 and 7 after sign-up: three emails at most; and
  *   • hasn't passed the plan's re-test date. On the date itself the re-test
- *     email goes instead, for a subscriber with re-test reminders on (nobody
- *     else gets one).
+ *     email goes instead, for a subscriber with re-test reminders on. A
+ *     player without a subscription gets nothing on or after the date.
  *
  * A session is every drill on the plan logged on one day (`session-plan.ts`),
  * so the email describes the whole session — its length and each drill —
@@ -70,7 +71,7 @@ export async function runDrillReminders(
   // 1. Opted-in users with an address to send to.
   const { data: profiles, error: profilesError } = await admin
     .from("profiles")
-    .select("id, email, retest_reminder_enabled, subscription_status, sessions_completed")
+    .select("id, email, retest_reminder_enabled, subscription_status, sessions_completed, created_at")
     .eq("drill_reminder_enabled", true)
     .not("email", "is", null);
   if (profilesError) throw profilesError;
@@ -163,8 +164,9 @@ export async function runDrillReminders(
     // The re-test email goes only to a subscriber (`findRetestReminders`), so
     // a player with the free session still to do keeps this one that day.
     const days = plan.daysUntilRetest;
+    // Without a subscription there is no reminder on or after the date at all.
     const retestEmailToday = days === 0 && user.retest_reminder_enabled && access.subscribed;
-    if (days !== null && (days < 0 || retestEmailToday)) {
+    if (days !== null && (days < 0 || retestEmailToday || (days === 0 && !access.subscribed))) {
       summary.skipped++;
       continue;
     }
@@ -189,7 +191,10 @@ export async function runDrillReminders(
       planDrills.length
     );
     // And none the account can start means no nudge either.
-    const reminder = sessionReminderFor(access, SESSIONS_PER_WEEK - done);
+    // A player on the free allowance hears from us on days 1, 3 and 7 after
+    // they signed up, and not again.
+    const daysSinceSignup = typeof user.created_at === "string" ? utcDaysBetween(user.created_at) : null;
+    const reminder = sessionReminderFor(access, SESSIONS_PER_WEEK - done, daysSinceSignup);
     if (reminder.kind === "none") {
       summary.skipped++;
       continue;
@@ -219,7 +224,10 @@ export async function runDrillReminders(
         reminder.kind === "free"
           ? renderFreeSessionReminder(session)
           : renderDrillReminder({ sessionsLeft: reminder.sessionsLeft, ...session }),
-        links.oneClick
+        links.oneClick,
+        // One per account per scheduled day: a second cron run that day
+        // sends nothing (Resend drops a repeated key for 24 hours).
+        reminder.kind === "free" ? `free-session-reminder/${user.id}/day-${daysSinceSignup}` : undefined
       );
       summary.sent++;
     } catch (err) {

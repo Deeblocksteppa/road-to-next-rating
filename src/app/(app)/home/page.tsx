@@ -148,8 +148,8 @@ export default async function HomePage({
   // down to a re-test that needs a subscription. The gate line under the
   // drills (`TodaySession`) says what is true instead. Nor does a player on
   // the free allowance: the line under their button is the deal.
-  // The locked re-test block, when it shows, carries the screen's one link
-  // to the paywall: the deal line and the gate's link give way to it.
+  // The locked re-test block, when it shows, is the screen's one offer: the
+  // deal line and the gate line give way to it.
   const lockedRetest = retestOpen && retestLocked;
   // The block's link is the accent only when no start button is.
   const startButton = !blocked && !todayDone && !allDone;
@@ -176,7 +176,8 @@ export default async function HomePage({
         <div className="flex items-center gap-3.5">
           {timeline && (
             <span className="font-mono text-[11px] tabular-nums tracking-[0.1em] text-ink-3">
-              DAY {timeline.daysElapsed} / {timeline.totalDays}
+              {/* Past the re-test date the plan is on its last day, not day 22 of 21. */}
+              DAY {Math.min(timeline.daysElapsed, timeline.totalDays)} / {timeline.totalDays}
             </span>
           )}
           <Link
@@ -230,7 +231,7 @@ export default async function HomePage({
             secondary={retestOpen && !retestLocked}
             showWeek={showWeek}
             blocked={blocked}
-            gateLink={!lockedRetest}
+            showGate={!lockedRetest}
             ended={ended}
             lastSession={lastSession}
           />

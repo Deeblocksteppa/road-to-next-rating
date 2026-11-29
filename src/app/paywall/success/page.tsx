@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { findProfileId, syncSubscription } from "@/lib/billing";
+import { monthDay } from "@/lib/date-format";
+import { getPlanTimeline } from "@/lib/plan-timeline";
 import { safeReturn } from "@/lib/safe-return";
 import { getStripe, idOf } from "@/lib/stripe";
 import { createClient } from "@/lib/supabase/server";
@@ -72,6 +74,25 @@ export default async function CheckoutSuccessPage({
     confirmed = profile?.subscription_status === "active";
   }
 
+  // What is open now, said exactly. Every session is; the re-test opens on
+  // the plan's date, so it is named, never "open now" three weeks early.
+  let retestLine = "";
+  if (confirmed) {
+    const { data: plan } = await supabase
+      .from("plans")
+      .select("retest_date, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (plan?.retest_date && plan.created_at) {
+      retestLine =
+        getPlanTimeline(plan.created_at, plan.retest_date).daysUntilRetest > 0
+          ? ` Your re-test opens ${monthDay(new Date(plan.retest_date))}.`
+          : " Your re-test is open too.";
+    }
+  }
+
   // Name where the button goes. Checkout returns the player to what they were
   // trying to see, which from a re-test is that re-test's breakdown.
   const continueLabel = destination.startsWith("/retest/")
@@ -95,7 +116,7 @@ export default async function CheckoutSuccessPage({
         </h1>
         <p className="text-pretty text-[16px] leading-[1.55] text-ink-2">
           {confirmed
-            ? "Every session, your re-test and your progress history are open now."
+            ? `Every session is open now.${retestLine}`
             : "Stripe has your payment and we're waiting on final confirmation. This usually takes a few seconds. Refresh if it doesn't clear."}
         </p>
       </div>

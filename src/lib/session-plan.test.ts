@@ -13,6 +13,7 @@ import {
   doneForNow,
   freeAccountLine,
   freeGuidedSessionsItem,
+  freeRemindersLine,
   landingPricingBody,
   offeredInAppLine,
   fullProgramSessionsLine,
@@ -26,7 +27,7 @@ import {
   sessionLoggedLine,
   soAreFreeSessionsLine,
 } from "./session-plan";
-import { recapGate, sessionAccessFrom, sessionReminderFor } from "./session-gate";
+import { recapGate, sessionAccessFrom, sessionReminderFor, utcDaysBetween } from "./session-gate";
 import { blockedHomeRows, lastResultBefore, lastSessionOf } from "./session-recap";
 
 let pass = 0;
@@ -356,16 +357,29 @@ eq("blocked rows, no history", blockedHomeRows(null, ["a", "b"], []), { labelAt:
 }
 
 // Which session reminder goes out.
-eq("reminder: subscriber, two left", sessionReminderFor(sessionAccessFrom(true, 4), 2), { kind: "weekly", sessionsLeft: 2 });
-eq("reminder: subscriber, week done", sessionReminderFor(sessionAccessFrom(true, 4), 0), { kind: "none" });
-eq("reminder: free, session unused", sessionReminderFor(sessionAccessFrom(false, 0), 2), { kind: "free" });
-eq("reminder: free, session used", sessionReminderFor(sessionAccessFrom(false, 1), 2), { kind: "none" });
-eq("reminder: lapsed subscriber", sessionReminderFor(sessionAccessFrom(false, 5), 2), { kind: "none" });
-eq("reminder: allowance of 2, one used, two left this week", sessionReminderFor(sessionAccessFrom(false, 1, 2), 2), {
+eq("reminder: subscriber, two left", sessionReminderFor(sessionAccessFrom(true, 4), 2, 40), { kind: "weekly", sessionsLeft: 2 });
+eq("reminder: subscriber, signup day unknown", sessionReminderFor(sessionAccessFrom(true, 4), 2, null), { kind: "weekly", sessionsLeft: 2 });
+eq("reminder: subscriber, week done", sessionReminderFor(sessionAccessFrom(true, 4), 0, 3), { kind: "none" });
+for (const day of [1, 3, 7]) {
+  eq(`reminder: free, session unused, day ${day}`, sessionReminderFor(sessionAccessFrom(false, 0), 2, day), { kind: "free" });
+}
+for (const day of [0, 2, 4, 5, 6, 8, 14, 21]) {
+  eq(`reminder: free, session unused, day ${day}: nothing`, sessionReminderFor(sessionAccessFrom(false, 0), 2, day), { kind: "none" });
+}
+eq("reminder: free, session unused, signup day unknown: nothing", sessionReminderFor(sessionAccessFrom(false, 0), 2, null), { kind: "none" });
+eq("reminder: free, session used, on a reminder day", sessionReminderFor(sessionAccessFrom(false, 1), 2, 3), { kind: "none" });
+eq("reminder: lapsed subscriber", sessionReminderFor(sessionAccessFrom(false, 5), 2, 3), { kind: "none" });
+eq("reminder: allowance of 2, one used, two left this week", sessionReminderFor(sessionAccessFrom(false, 1, 2), 2, 5), {
   kind: "weekly",
   sessionsLeft: 1,
 });
-eq("reminder: allowance of 2, none used", sessionReminderFor(sessionAccessFrom(false, 0, 2), 2), { kind: "free" });
+eq("reminder: allowance of 2, none used, day 3", sessionReminderFor(sessionAccessFrom(false, 0, 2), 2, 3), { kind: "free" });
+eq("days since signup: same UTC day", utcDaysBetween("2026-11-28T01:00:00Z", at("2026-11-28T23:00:00Z")), 0);
+eq("days since signup: across midnight UTC", utcDaysBetween("2026-11-28T23:50:00Z", at("2026-11-29T00:10:00Z")), 1);
+eq("days since signup: a week", utcDaysBetween("2026-11-21T10:00:00Z", at("2026-11-28T09:00:00Z")), 7);
+eq("days since signup: unreadable", utcDaysBetween("nope", at("2026-11-28T09:00:00Z")), null);
+eq("settings, free reminders, 1", freeRemindersLine(1), "Up to three reminders to start your first session.");
+eq("settings, free reminders, 2", freeRemindersLine(2), "Up to three reminders to start your first 2 sessions.");
 
 // The recap's gate.
 const gate = (subscribed: boolean, done: number, known = true, free?: number) =>
