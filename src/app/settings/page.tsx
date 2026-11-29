@@ -9,7 +9,8 @@ import { RetestReminderToggle } from "@/components/settings/RetestReminderToggle
 import { healSubscription } from "@/lib/billing";
 import { SUPPORT_MAILTO } from "@/lib/contact";
 import { monthYear } from "@/lib/date-format";
-import { FREE_SESSIONS, freeRemindersLine } from "@/lib/session-plan";
+import { getSessionAccess } from "@/lib/session-gate";
+import { freeRemindersLine } from "@/lib/session-plan";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { createClient } from "@/lib/supabase/server";
 
@@ -81,17 +82,11 @@ export default async function SettingsPage({
   const isPaid = profile?.subscription_status === "active";
 
   // Whether a session reminder can reach this account at all: a subscription,
-  // or a free session still to do (`sessionReminderFor`). When it can't, the
-  // switch would control nothing, so the row is not shown. Best-effort like
-  // the reads above: if the count can't be read, the row shows.
-  const { data: counter, error: counterError } = await supabase
-    .from("profiles")
-    .select("sessions_completed")
-    .eq("id", user.id)
-    .maybeSingle();
-  const sessionsCompleted = counterError ? null : counter?.sessions_completed;
-  const canGetSessionReminders =
-    isPaid || typeof sessionsCompleted !== "number" || sessionsCompleted < FREE_SESSIONS;
+  // or a free session still to do (the same answer `sessionReminderFor`
+  // starts from). When it can't, the switch would control nothing, so the row
+  // is not shown. If the profile can't be read, the row shows.
+  const access = await getSessionAccess(supabase, user.id);
+  const canGetSessionReminders = isPaid || !access.known || access.canLog;
   // Only ever on the free state, so a stale or hand-typed URL can't contradict
   // a live subscription.
   const notice = isPaid ? null : endedNotice(searchParams.billing, healed, !!profile?.stripe_customer_id);

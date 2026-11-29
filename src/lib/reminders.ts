@@ -230,9 +230,11 @@ export async function runDrillReminders(
           ? renderFreeSessionReminder(session)
           : renderDrillReminder({ sessionsLeft: reminder.sessionsLeft, ...session }),
         links.oneClick,
-        // One per account per day, for every kind of reminder: a second
-        // cron run that day sends nothing (Resend drops a repeated key for
-        // 24 hours).
+        // A second cron run that day sends nothing: each kind of reminder
+        // has one key per account per day, and Resend drops a repeated key
+        // for 24 hours. (If the email's content changed between the runs,
+        // Resend refuses the repeat and it is counted in `errors`; no
+        // second email either way.)
         sessionReminderKey(user.id as string, reminder, daysSinceSignup)
       );
       summary.sent++;

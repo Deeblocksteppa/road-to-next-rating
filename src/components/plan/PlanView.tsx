@@ -54,7 +54,9 @@ interface MemberContext {
   /**
    * A new drill log would be refused: no subscription and no free sessions
    * left. The action slot is then the gate line and a link to the paywall,
-   * never "Start session" and never a line about the next session.
+   * never "Start session" and never a line about the next session. With the
+   * re-test date reached the slot is empty (`showGate`): the banner above is
+   * the screen's one offer.
    */
   blocked: boolean;
   /** Blocked because a subscription ended (`subscriptionHasEnded`): the gate line says so. */
