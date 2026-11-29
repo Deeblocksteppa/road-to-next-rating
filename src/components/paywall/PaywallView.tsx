@@ -28,8 +28,8 @@ const DISCLOSURE: Record<Plan, string> = {
  * re-test and the plan it makes (`saveRetest`), and Progress's chart,
  * history and weeks count (`/progress`, withheld on the server). The first
  * line names the allowance through the constant. Nothing here mentions a
- * four-skill breakdown on day 0: that is its own phase, and its line ships
- * with it or not at all.
+ * four-skill breakdown on day 0: it is not built (cut from batch E), and
+ * no line may mention it unless it ships.
  */
 const FEATURES = [
   paidSessionsItem(undefined, ", with your numbers saved"),

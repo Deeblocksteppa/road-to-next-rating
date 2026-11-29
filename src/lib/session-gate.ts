@@ -91,8 +91,9 @@ export async function getSessionAccess(supabase: SupabaseClient, userId: string)
  *   - "free": no subscription and the free allowance untouched. The email
  *     says the free session is ready, not "2 sessions left this week". It
  *     goes out only on `FREE_REMINDER_DAYS` (days 1, 3 and 7 after sign-up),
- *     so at most three times; on any other day the answer is "none". A
- *     subscriber's daily cadence is unchanged.
+ *     so at most three times; on any other day the answer is "none", and so
+ *     it is on or after the plan's re-test date. A subscriber's daily cadence
+ *     is unchanged (the cron handles their re-test day itself).
  *   - "weekly": the count left this week. For an account without a
  *     subscription it is capped at the free sessions left.
  */
@@ -105,10 +106,15 @@ export function sessionReminderFor(
   access: Pick<SessionAccess, "subscribed" | "sessionsCompleted" | "freeLeft" | "canLog">,
   sessionsLeftThisWeek: number,
   /** Whole UTC days since the account was made; null when unknown (no free reminder then). */
-  daysSinceSignup: number | null
+  daysSinceSignup: number | null,
+  /** Days until the plan's re-test date: 0 on the date, negative after it; null with no date. */
+  daysUntilRetest: number | null = null
 ): SessionReminder {
   if (sessionsLeftThisWeek <= 0 || !access.canLog) return { kind: "none" };
   if (access.subscribed) return { kind: "weekly", sessionsLeft: sessionsLeftThisWeek };
+  // Without a subscription: nothing on or after the re-test date. The date
+  // is a re-test they can't take, and no reminder should arrive beside it.
+  if (daysUntilRetest !== null && daysUntilRetest <= 0) return { kind: "none" };
   if (access.sessionsCompleted === 0) {
     return daysSinceSignup !== null && FREE_REMINDER_DAYS.includes(daysSinceSignup)
       ? { kind: "free" }

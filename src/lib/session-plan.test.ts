@@ -366,6 +366,14 @@ for (const day of [1, 3, 7]) {
 for (const day of [0, 2, 4, 5, 6, 8, 14, 21]) {
   eq(`reminder: free, session unused, day ${day}: nothing`, sessionReminderFor(sessionAccessFrom(false, 0), 2, day), { kind: "none" });
 }
+eq("reminder: free, day 3, on the re-test date: nothing", sessionReminderFor(sessionAccessFrom(false, 0), 2, 3, 0), { kind: "none" });
+eq("reminder: free, day 7, after the re-test date: nothing", sessionReminderFor(sessionAccessFrom(false, 0), 2, 7, -2), { kind: "none" });
+eq("reminder: free, day 3, the day before the re-test date", sessionReminderFor(sessionAccessFrom(false, 0), 2, 3, 1), { kind: "free" });
+eq("reminder: free, day 3, no re-test date", sessionReminderFor(sessionAccessFrom(false, 0), 2, 3, null), { kind: "free" });
+eq("reminder: subscriber on the re-test date is the cron's call, not this one", sessionReminderFor(sessionAccessFrom(true, 4), 1, 30, 0), {
+  kind: "weekly",
+  sessionsLeft: 1,
+});
 eq("reminder: free, session unused, signup day unknown: nothing", sessionReminderFor(sessionAccessFrom(false, 0), 2, null), { kind: "none" });
 eq("reminder: free, session used, on a reminder day", sessionReminderFor(sessionAccessFrom(false, 1), 2, 3), { kind: "none" });
 eq("reminder: lapsed subscriber", sessionReminderFor(sessionAccessFrom(false, 5), 2, 3), { kind: "none" });

@@ -161,12 +161,12 @@ export async function runDrillReminders(
     // Session reminders stop after the re-test date. On the date itself, one
     // email is enough. This reads the toggle, not whether the re-test email went
     // out, so a rerun of the cron later that day doesn't send this one instead.
-    // The re-test email goes only to a subscriber (`findRetestReminders`), so
-    // a player with the free session still to do keeps this one that day.
+    // The re-test email goes only to a subscriber (`findRetestReminders`). A
+    // player without one gets nothing on or after the date at all: that rule
+    // is in `sessionReminderFor`, below.
     const days = plan.daysUntilRetest;
-    // Without a subscription there is no reminder on or after the date at all.
     const retestEmailToday = days === 0 && user.retest_reminder_enabled && access.subscribed;
-    if (days !== null && (days < 0 || retestEmailToday || (days === 0 && !access.subscribed))) {
+    if (days !== null && (days < 0 || retestEmailToday)) {
       summary.skipped++;
       continue;
     }
@@ -194,7 +194,7 @@ export async function runDrillReminders(
     // A player on the free allowance hears from us on days 1, 3 and 7 after
     // they signed up, and not again.
     const daysSinceSignup = typeof user.created_at === "string" ? utcDaysBetween(user.created_at) : null;
-    const reminder = sessionReminderFor(access, SESSIONS_PER_WEEK - done, daysSinceSignup);
+    const reminder = sessionReminderFor(access, SESSIONS_PER_WEEK - done, daysSinceSignup, days);
     if (reminder.kind === "none") {
       summary.skipped++;
       continue;

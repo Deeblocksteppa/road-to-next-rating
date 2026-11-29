@@ -75,12 +75,12 @@ export default async function DeleteAccountPage() {
         <p className="rounded-xl border border-line-strong bg-surface-2 px-[18px] py-3.5 text-[16px] leading-[1.5] text-ink-2">
           {profile?.cancel_at_period_end ? (
             <>
-              {endDate ? `Your plan already ends on ${endDate}.` : "Your plan is already set to end."}{" "}
+              {endDate ? `Your subscription already ends on ${endDate}.` : "Your subscription is already set to end."}{" "}
               Deleting your account now ends access today.
             </>
           ) : (
             <>
-              Deleting your account cancels Progress right away and ends access today. To stop
+              Deleting your account cancels your subscription right away and ends access today. To stop
               paying but keep access until {endDate ?? "the end of your billing period"},{" "}
               <Link
                 href="/settings/manage"

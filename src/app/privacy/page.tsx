@@ -126,9 +126,9 @@ export default function Privacy() {
             Session reminders are on by default. With a subscription, we send them while you have
             a session to do, and they stop after your re-test date; we also send one re-test
             reminder when your re-test opens. Without a subscription, we send at most three
-            session reminders, in the week after you sign up, and only while you have a free
-            guided session left. You can turn reminders off in Settings, and every reminder has an
-            unsubscribe link that works without signing in.
+            session reminders after you sign up, and only while you have a free guided session
+            left. You can turn reminders off in Settings, and every reminder has an unsubscribe
+            link that works without signing in.
           </li>
           <li>Billing emails (receipts and renewal notices) come from Stripe.</li>
         </LegalList>

@@ -79,6 +79,13 @@ export default async function HomePage({
   // the session they did is still on Home after its day: a failed read drops
   // them, it does not take Home down. And whether a subscription ended, which
   // changes the gate's wording only.
+  // The re-test date reached, for a player without a subscription: the
+  // locked block is then the screen's one offer and the gate line is not
+  // shown, so there is no wording to choose and Stripe is not asked.
+  const dateReached = Boolean(
+    plan?.retest_date && getPlanTimeline(plan.created_at, plan.retest_date).daysUntilRetest <= 0
+  );
+  const gateShown = blocked && !(dateReached && access.known && !access.subscribed);
   type Scored = Map<string, { completedAt: string; resultValue: number }[]>;
   const [scored, ended]: [Scored, boolean] = blocked
     ? await Promise.all([
@@ -89,7 +96,7 @@ export default async function HomePage({
           console.error("home: could not read drill history", error);
           return new Map();
         }),
-        subscriptionHasEnded(supabase, user.id, access),
+        gateShown ? subscriptionHasEnded(supabase, user.id, access) : false,
       ])
     : [new Map(), false];
 

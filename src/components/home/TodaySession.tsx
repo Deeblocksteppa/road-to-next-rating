@@ -57,7 +57,9 @@ export function todayState(drills: Drill[], completedToday: string[], weekComple
  *     midnight UTC): the session's shape as the label, "TODAY · 7/10" on the
  *     logged row, and the other row's last score with its date;
  *   - with nothing logged to show: the session's shape and the plain rows.
- * The week plays no part in what a blocked player sees.
+ * The week plays no part in what a blocked player sees. With the re-test
+ * date reached, the locked re-test block above the rows is the screen's one
+ * offer and `showGate` is false: the rows stand with no gate line under them.
  *
  * Presentational (the page does the querying) so its states can be rendered
  * and checked without a signed-in account.

@@ -46,10 +46,15 @@ export const PLAN_SESSIONS = PLAN_WEEKS * SESSIONS_PER_WEEK;
  * where it is enforced, and every screen or email that states the allowance
  * reads it from here (`freeSessionsPhrase`). Never type the number by hand.
  *
- * Changing it needs no legal edit: Terms §3 and §5 say "a limited number of
- * free guided sessions, shown in the app" and name no number. Above 1,
+ * Changing it: the Terms name no number (§3 and §5 say "a limited number of
+ * free guided sessions, shown in the app"). The Privacy Policy's reminders
+ * sentence ("at most three session reminders") is true only while the
+ * allowance is 1: above 1, re-read it and move the legal effective date
+ * (`src/lib/legal.ts`). Above 1,
  * two states exist that the owner has not worded: the session reminder for a
- * partly used allowance (`sessionReminderFor`, "One session left this week")
+ * partly used allowance (`sessionReminderFor`, "One session left this week",
+ * which is daily and not held to `FREE_REMINDER_DAYS`, so Settings' "Up to
+ * three reminders" would then be false)
  * and the recap with the re-test date reached and a free session left
  * (`SessionCompleteScreen`).
  */
@@ -101,9 +106,11 @@ export const SUBSCRIPTION_ENDED_GATE_LINE =
  * free allowance untouched, is reminded to start. Day 0 is the day the
  * account was made (UTC days). Three reminders, then none.
  *
- * The Privacy Policy states this in words ("at most three session reminders,
- * in the week after you sign up"). Changing the list means re-reading that
- * sentence and moving the legal effective date (`src/lib/legal.ts`).
+ * The Privacy Policy states the count in words ("at most three session
+ * reminders after you sign up"), and names no window, because day 7 by UTC
+ * days can land a little over seven days after sign-up. Changing how many
+ * days are listed means re-reading that sentence and moving the legal
+ * effective date (`src/lib/legal.ts`).
  */
 export const FREE_REMINDER_DAYS: readonly number[] = [1, 3, 7];
 

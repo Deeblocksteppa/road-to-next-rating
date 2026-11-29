@@ -11,13 +11,13 @@ Effective [MERGE DATE]
 These terms are an agreement between you and Road to Next Rating ("we," "us," "our"), a Virginia sole proprietorship. They cover your use of roadtonextrating.com (the "Service"). By using the Service, you agree to these terms and to our Privacy Policy. If you don't agree, please don't use it.
 
 ## 1. Who can use the Service
-You must be at least 13 years old. If you are under 18, a parent or guardian must agree to these terms for you, and only a parent or guardian may buy a paid plan.
+You must be at least 13 years old. If you are under 18, a parent or guardian must agree to these terms for you, and only a parent or guardian may buy a subscription.
 
 ## 2. Your account
 Some features need a free account. Use an email address you control and keep your sign-in secure. You are responsible for what happens in your account. One account per person.
 
 ## 3. What the Service is, and what it isn't
-Road to Next Rating gives you an assessment, a diagnosis of the skill most likely holding you back, a training plan, guided practice sessions, and a re-test.
+Road to Next Rating gives you an assessment, a diagnosis of the skill most likely holding you back, a training plan, guided practice sessions, and a re-test. The assessment, your diagnosis and your training plan are free. An account includes a limited number of free guided sessions, shown in the app. More guided sessions, and the re-test, need a subscription (section 5).
 
 - Your Readiness score is a score from your answers. It is not a DUPR rating, a DUPR estimate, or any official rating.
 - We are not affiliated with DUPR, USA Pickleball, or any rating or governing organization.
@@ -27,10 +27,10 @@ Road to Next Rating gives you an assessment, a diagnosis of the skill most likel
 ## 4. Health and safety
 Pickleball and the drills in your plan are physical activity, and physical activity carries a risk of injury. Check with a doctor before starting if you have any health condition or concern. Warm up, stop if you feel pain or dizziness, and make sure your court or wall space is safe and clear. You choose whether and how to do each drill, and you take on the risks of doing it. To the extent the law allows, we are not responsible for injuries that happen while you practice or play.
 
-## 5. Paid plan
-Our paid plan ("Progress") is a subscription. The price and billing period (monthly or yearly) are shown before you buy.
+## 5. Subscription
+Some parts of the Service need a subscription: guided sessions beyond the limited number of free guided sessions shown in the app, the re-test and the plan that follows it, and your progress history. What the subscription includes, its price and its billing period (monthly or yearly) are shown before you buy.
 
-- **It renews automatically.** Your plan renews at the end of each billing period at the then-current price until you cancel.
+- **It renews automatically.** Your subscription renews at the end of each billing period at the then-current price until you cancel.
 - **Cancel anytime.** Cancel in Settings under Manage subscription, or email support@roadtonextrating.com. Cancelling stops the next renewal, and you keep paid features until the end of the period you already paid for.
 - **Price changes.** If the price changes, we will email you before it applies to your next renewal, so you can cancel first.
 - **Payments.** Payments are processed by Stripe. We never see or store your full card number. Charges appear on your statement as ROADTONEXTRATING.
@@ -49,7 +49,7 @@ The assessment, diagnoses, stories, plans, drills, and design of the Service bel
 Your answers and practice logs belong to you. You give us permission to store and use them to run the Service for you, as described in our Privacy Policy. If you send us feedback, we may use it without owing you anything.
 
 ## 8. Deleting your account
-You can delete your account at any time in Settings. Deleting your account cancels any paid plan right away, and paid features end immediately. If you delete within 14 days of a yearly charge, you can still ask for a refund under our Refund Policy. Otherwise, unused time is not refunded, so if you only want to stop paying, cancel your plan instead and keep using it until the period ends.
+You can delete your account at any time in Settings. Deleting your account cancels any subscription right away, and paid features end immediately. If you delete within 14 days of a yearly charge, you can still ask for a refund under our Refund Policy. Otherwise, unused time is not refunded, so if you only want to stop paying, cancel your subscription instead and keep using it until the period ends.
 
 We may suspend or close an account that breaks these terms. If we close your account without a good reason, we will refund any unused part of a paid period.
 
@@ -87,9 +87,9 @@ This policy explains what Road to Next Rating ("we," "us") collects, why, who he
 
 **Your account.** Your email address, a password (stored only in hashed form by our sign-in provider), your email reminder settings, and when you agreed to these terms.
 
-**Your practice.** The drill results you log and when you logged them, plus your re-test answers and results.
+**Your practice.** The drill results you log and when you logged them, a count of the sessions you have completed, plus your re-test answers and results.
 
-**Payments.** If you buy a paid plan, Stripe collects your payment details. We never see your full card number. We store your Stripe customer and subscription IDs, your plan type (monthly or yearly), its status, and your renewal date.
+**Payments.** If you buy a subscription, Stripe collects your payment details. We never see your full card number. We store your Stripe customer and subscription IDs, your plan type (monthly or yearly), its status, and your renewal date.
 
 **Technical data.** Cookies that keep you signed in, browser storage that keeps your result on your device, and standard server logs (such as IP address, browser type, and pages requested) that our hosting providers keep for a limited time for security and troubleshooting. We don't use analytics, advertising, or tracking cookies.
 
@@ -112,7 +112,7 @@ We may also share information if the law requires it, to protect someone's safet
 
 ## Emails
 - Account emails (confirmation, password reset) are always sent because the Service needs them.
-- Session reminders are on by default while your plan is active, and they stop after your re-test date. We send one re-test reminder when your re-test opens. You can turn either off in Settings, and every reminder has an unsubscribe link that works without signing in.
+- Session reminders are on by default. With a subscription, we send them while you have a session to do, and they stop after your re-test date; we also send one re-test reminder when your re-test opens. Without a subscription, we send at most three session reminders after you sign up, and only while you have a free guided session left. You can turn reminders off in Settings, and every reminder has an unsubscribe link that works without signing in.
 - Billing emails (receipts and renewal notices) come from Stripe.
 
 ## How long we keep it
@@ -123,7 +123,7 @@ We may also share information if the law requires it, to protect someone's safet
 - **Server logs and backups**: kept by our providers for a limited time, then deleted.
 
 ## Deleting your account
-Go to Settings and choose Delete account. This deletes your account, answers, diagnoses, plans, and practice logs, signs you out, and clears your result from that browser. It also cancels any paid plan right away (see our Terms). Payment records stay with Stripe as described above, and copies in backups expire on their normal schedule.
+Go to Settings and choose Delete account. This deletes your account, answers, diagnoses, plans, and practice logs, signs you out, and clears your result from that browser. It also cancels any subscription right away (see our Terms). Payment records stay with Stripe as described above, and copies in backups expire on their normal schedule.
 
 You can also email us to access, correct, or delete your information. We'll respond within 45 days.
 
@@ -151,22 +151,22 @@ support@roadtonextrating.com
 
 Effective [MERGE DATE]
 
-## Yearly plan
-If you're not happy, email us within 14 days of any yearly charge (your first payment or a renewal) and we'll refund that charge in full. When we refund a yearly charge, we also cancel the plan, so it won't renew and paid features end.
+## Yearly subscription
+If you're not happy, email us within 14 days of any yearly charge (your first payment or a renewal) and we'll refund that charge in full. When we refund a yearly charge, we also cancel the subscription, so it won't renew and paid features end.
 
-## Monthly plan
+## Monthly subscription
 Monthly payments aren't refunded, including for a partly used month. You can cancel anytime, and you keep paid features until the end of the month you paid for.
 
 ## Mistakes on our side
-If you were charged twice, charged after you cancelled, or charged in error, we'll refund it, whichever plan you're on.
+If you were charged twice, charged after you cancelled, or charged in error, we'll refund it, whether you pay monthly or yearly.
 
 ## How to cancel
 Go to Settings and choose Manage subscription, then Cancel subscription. Cancelling stops the next renewal and keeps your paid features until the period ends. It doesn't refund past payments; use the steps below for that.
 
-Deleting your account also cancels your plan, but it ends paid features right away. If you only want to stop paying, cancel instead.
+Deleting your account also cancels your subscription, but it ends paid features right away. If you only want to stop paying, cancel instead.
 
-## Before your yearly plan renews
-We'll email you before your yearly plan renews, so a renewal never comes as a surprise. [TRUE ONCE STRIPE'S RENEWAL EMAILS ARE ON IN THE LIVE ACCOUNT]
+## Before your yearly subscription renews
+We'll email you before your yearly subscription renews, so a renewal never comes as a surprise. [TRUE ONCE STRIPE'S RENEWAL EMAILS ARE ON IN THE LIVE ACCOUNT]
 
 ## How to ask for a refund
 Email support@roadtonextrating.com from the email on your account and tell us which charge. We usually reply within 2 business days. Refunds go back to your original payment method and can take 5 to 10 business days to show up, depending on your bank.
@@ -179,20 +179,20 @@ support@roadtonextrating.com
 # Short UI copy (used by the build prompt)
 
 **Save form / sign-up, under the button (16px):**
-By creating an account, you confirm you're 13 or older and agree to our Terms and Privacy Policy. We'll email you session reminders while your plan is active; turn them off anytime.
+By creating an account, you confirm you're 13 or older and agree to our Terms and Privacy Policy. We'll email you session reminders; turn them off anytime.
 
 **Save form secondary action:** Not now
 
 **Paywall, directly above the pay button (16px), yearly selected:**
-$79 per year. Renews automatically each year until you cancel. Cancel anytime in Settings and keep Progress until the end of the year you paid for. Full refund within 14 days of each yearly charge.
+$79 per year. Renews automatically each year until you cancel. Cancel anytime in Settings and keep the subscription until the end of the year you paid for. Full refund within 14 days of each yearly charge.
 
 **Paywall, monthly selected:**
-$7.99 per month. Renews automatically each month until you cancel. Cancel anytime in Settings and keep Progress until the end of the month you paid for. No refunds for partial months.
+$7.99 per month. Renews automatically each month until you cancel. Cancel anytime in Settings and keep the subscription until the end of the month you paid for. No refunds for partial months.
 
 **Paywall, under the button:** Secure checkout by Stripe · Terms · Refund Policy
 
 **Delete account confirmation (when subscribed):**
-Deleting your account cancels Progress right away and ends access today. To stop paying but keep access until {renewal date}, cancel your subscription instead.
+Deleting your account cancels your subscription right away and ends access today. To stop paying but keep access until {renewal date}, cancel your subscription instead.
 
 **Delete account confirmation (cancellation already scheduled):**
 Your plan already ends on {date}. Deleting your account now ends access today.
@@ -212,7 +212,7 @@ You're getting this because session reminders are on. Unsubscribe: {link}
 Section label: Legal. Rows: Terms, Privacy Policy, Refund Policy.
 
 **Delete account confirmation, no renewal date on file (approved 2026-10-30):**
-Subscribed: Deleting your account cancels Progress right away and ends access today. To stop paying but keep access until the end of your billing period, cancel your subscription instead.
+Subscribed: Deleting your account cancels your subscription right away and ends access today. To stop paying but keep access until the end of your billing period, cancel your subscription instead.
 Cancellation already scheduled: Your plan is already set to end. Deleting your account now ends access today.
 
 **Delete account errors (approved 2026-10-30):**

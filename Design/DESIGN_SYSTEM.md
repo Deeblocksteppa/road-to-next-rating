@@ -267,7 +267,7 @@ All screens: `375 × 812px`, 24px padding. Reveal/delta screens use `reveal-bg` 
 - Body one-liner → primary button **"See my 3-week plan"**.
 
 ### Home (`background`, tab bar HOME active)
-- Header: logo + wordmark; right: mono "DAY 8 / 21" (it stops at "DAY 21 / 21" once the re-test date has passed) + a gear (16px, in a 32px circle, border `line-strong`) to Settings.
+- Header: logo + wordmark; right: mono "DAY 8 / 21" (it stops at "DAY 21 / 21" from the re-test date on) + a gear (16px, in a 32px circle, border `line-strong`) to Settings.
 - Mono `YOUR FOCUS` → Archivo 800 28px skill title → the diagnosis's one-line insight (16px `ink-1`) → "Week 2 of 3" (16px `ink-2`).
 - **Open re-test:** the re-test block here, holding the accent; the session button below goes secondary.
 - **Re-test date reached, no subscription** (the re-test needs one, so nothing says it is open or offers to take it). The block reads mono `RE-TEST DATE` → Archivo 800 26px **"Your re-test date is here."** → "The re-test is part of the Full program. Same twelve questions, about four minutes, and your next plan starts from the result." (16px `ink-2`) → **"See the Full program"** to the paywall (re-test pitch). That link is the optic button only when nothing else on the screen is the main action. With a start button on the screen (the free session unused) it is a 15px underlined text link, "Start today's session" keeps the accent, and the deal line under the button is left out. For a blocked player it is the button, and on Home the gate line under the drill rows is left out whole: the block is the one offer. (The plan keeps the gate's sentence in its action slot, without its link, so the screen still says why there is no start button.) Either way the screen has one link to the paywall. The same rule holds for the plan's banner ("**Your re-test date is here.** It's part of the Full program." + the link) and Progress's block (always the button; in the locked state "Unlock Progress" is left out while it shows). On the plan the `RE-TEST` row shows the date, never "Open now".
@@ -404,7 +404,7 @@ One component (`DrillPage`), three places: the guided session's first screen, th
 - **Manage subscription error:** "Something went wrong. Email support@… and we'll sort it out." in `danger`, left-aligned, under the button.
 - **NOTIFICATIONS** group, subscribed: "Email me when my re-test opens" + accent toggle; "Session reminders" + accent toggle, with one `ink-2` line under the label stating the cadence as it is: "One email a day while you have a session to do this week. Stops at your re-test." Without a subscription the re-test row is not shown (that email goes to subscribers only), and the line under "Session reminders" reads "Up to three reminders to start your first session.": the free-session email goes out on days 1, 3 and 7 after sign-up, while the free session is unused, and never on or after the re-test date.
 - Footer: "Log out" (secondary) + "Delete account" (`danger` text, hover `danger-hover`).
-- *The plainest screen in the app. The accent appears only on the two toggles. Manage and Delete are both one tap from the top, never buried.*
+- *The plainest screen in the app. The accent appears only on the toggles (two for a subscriber, one without a subscription). Manage and Delete are both one tap from the top, never buried.*
 
 ---
 
