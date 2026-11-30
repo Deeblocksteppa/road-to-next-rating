@@ -48,7 +48,7 @@ export default function Refunds() {
       <LegalSection title="Before your yearly subscription renews">
         <p>
           We&apos;ll email you before your yearly subscription renews, so a renewal never comes as
-          a surprise. [TRUE ONCE STRIPE&apos;S RENEWAL EMAILS ARE ON IN THE LIVE ACCOUNT]
+          a surprise.
         </p>
       </LegalSection>
 

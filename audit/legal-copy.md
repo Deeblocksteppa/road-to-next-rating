@@ -134,7 +134,7 @@ The Service is not for children under 13, and we don't knowingly collect their i
 We use reasonable measures to protect your information, including encrypted connections and database access rules that keep each player's data private to them. No system is perfectly secure, so we can't guarantee absolute security.
 
 ## Where your data is stored
-Your data is stored and processed in the United States [CONFIRM: Supabase and Vercel regions].
+Your data is stored and processed in the United States. Our database is hosted by Supabase in its East US (North Virginia) region, and the site runs on Vercel in Washington, D.C., USA (iad1).
 
 ## Do Not Track
 We don't track you across other websites, so we don't change anything in response to Do Not Track signals.
@@ -166,7 +166,7 @@ Go to Settings and choose Manage subscription, then Cancel subscription. Cancell
 Deleting your account also cancels your subscription, but it ends paid features right away. If you only want to stop paying, cancel instead.
 
 ## Before your yearly subscription renews
-We'll email you before your yearly subscription renews, so a renewal never comes as a surprise. [TRUE ONCE STRIPE'S RENEWAL EMAILS ARE ON IN THE LIVE ACCOUNT]
+We'll email you before your yearly subscription renews, so a renewal never comes as a surprise.
 
 ## How to ask for a refund
 Email support@roadtonextrating.com from the email on your account and tell us which charge. We usually reply within 2 business days. Refunds go back to your original payment method and can take 5 to 10 business days to show up, depending on your bank.
