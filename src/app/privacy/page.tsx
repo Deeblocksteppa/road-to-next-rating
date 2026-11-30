@@ -189,8 +189,9 @@ export default function Privacy() {
 
       <LegalSection title="Where your data is stored">
         <p>
-          Your data is stored and processed in the United States [CONFIRM: Supabase and Vercel
-          regions].
+          Your data is stored and processed in the United States. Our database is hosted by
+          Supabase in its East US (North Virginia) region, and the site runs on Vercel in
+          Washington, D.C., USA (iad1).
         </p>
       </LegalSection>
 
