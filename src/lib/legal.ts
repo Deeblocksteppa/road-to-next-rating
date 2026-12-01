@@ -4,14 +4,13 @@ import { fullDate } from "@/lib/date-format";
  * The date on all three legal pages, and the version a sign-up agrees to.
  * Re-dating is this one line.
  *
- * SET AT DEPLOY. The Terms, Privacy Policy and Refund Policy were rewritten
- * for batch E (a limited number of free guided sessions; the rest and the
- * re-test need a subscription). They take effect the day that ships, so this
- * must be changed to the deploy date in the deploy itself, not before: until
- * then the pages carry the new text under the old date. It is a deploy-day
- * step in `docs/STATUS.md`. Format: "YYYY-MM-DD".
+ * Set to the day batch E shipped (2026-11-30): the Terms, Privacy Policy and
+ * Refund Policy were rewritten for it (a limited number of free guided
+ * sessions; the rest and the re-test need a subscription) and took effect
+ * that day. Change it only in the deploy that changes the pages' text.
+ * Format: "YYYY-MM-DD".
  */
-export const LEGAL_EFFECTIVE_DATE = "2026-10-30";
+export const LEGAL_EFFECTIVE_DATE = "2026-11-30";
 
 export const TERMS_VERSION = LEGAL_EFFECTIVE_DATE;
 
@@ -22,7 +21,7 @@ export const LEGAL_LINKS = [
   { href: "/refunds", label: "Refund Policy" },
 ];
 
-/** "October 30, 2026" */
+/** "November 30, 2026" */
 export const LEGAL_EFFECTIVE_LABEL = fullDate(LEGAL_EFFECTIVE_DATE);
 
 /**
