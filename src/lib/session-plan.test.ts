@@ -15,7 +15,9 @@ import {
   freeGuidedSessionsItem,
   freeRemindersLine,
   landingPricingBody,
-  offeredInAppLine,
+  offeredAfterFreeLine,
+  freeSessionsRow,
+  startFreeSessionsLabel,
   fullProgramSessionsLine,
   paidSessionsItem,
   freeSessionsGateLine,
@@ -59,7 +61,7 @@ eq("noun with adjective, 2", freeSessionsNoun(2, "guided"), "first 2 guided sess
 eq("phrase, 1", freeSessionsPhrase(1), "Your first session is");
 eq("phrase, 2", freeSessionsPhrase(2), "Your first 2 sessions are");
 
-// Row 6: "Your first session is free. The rest is the Full program."
+// Row 6, "… free.": the sentence left Home and the plan (2026-11-30); the phrase still builds row 32.
 eq("row 6, 1", `${freeSessionsPhrase(1)} free.`, "Your first session is free.");
 eq("row 6, 2", `${freeSessionsPhrase(2)} free.`, "Your first 2 sessions are free.");
 
@@ -119,8 +121,13 @@ eq(
   landingPricingBody(2),
   "No card to start. You get the diagnosis, the whole plan and 2 guided sessions free. The Full program is every session after them, and the re-test."
 );
-eq("row 28, 1", offeredInAppLine(1), "Offered inside the app, on your plan and after your first session.");
-eq("row 28, 2", offeredInAppLine(2), "Offered inside the app, on your plan and after your first 2 sessions.");
+eq("landing caption, 1", offeredAfterFreeLine(1), "Offered inside the app after your first session.");
+eq("landing caption, 2", offeredAfterFreeLine(2), "Offered inside the app after your first 2 sessions.");
+eq("landing paid button, 1", startFreeSessionsLabel(1), "Start with your free session");
+eq("landing paid button, 2", startFreeSessionsLabel(2), "Start with your 2 free sessions");
+eq("plan row, 1", freeSessionsRow(1), { label: "First session", value: "Free" });
+eq("plan row, 2", freeSessionsRow(2), { label: "First 2 sessions", value: "Free" });
+eq("plan row, default is the constant", freeSessionsRow(), freeSessionsRow(FREE_SESSIONS));
 eq("row 22, 1", soAreFreeSessionsLine(1), "So is your first session.");
 eq("row 22, 2", soAreFreeSessionsLine(2), "So are your first 2 sessions.");
 

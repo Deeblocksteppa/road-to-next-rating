@@ -70,7 +70,7 @@ export default async function PlanPage({
   const bottleneck: SkillId | null = skillForDrills(planDrills.map((d) => d.id));
 
   // Only on a known answer is a player blocked: if the profile couldn't be
-  // read, the start button shows, no deal is stated, and the database decides.
+  // read, the start button shows, no FIRST SESSION row is shown, and the database decides.
   const accessRead = getSessionAccess(supabase, user.id);
   const [todayLog, weekly, access, ended] = await Promise.all([
     plan ? getTodayLog(supabase, plan.id) : [],
@@ -160,8 +160,8 @@ export default async function PlanPage({
               // Under a re-test the player can take, Start session is secondary.
               startSecondary: retestOpen && !retestLocked,
               showGate: !lockedRetest,
-              // The locked banner, when it shows, carries the one link to the paywall.
-              showDeal: access.known && !access.subscribed && access.freeLeft > 0 && !lockedRetest,
+              // A fact about the account, with no link: it stays beside the locked banner.
+              firstSessionFree: access.known && !access.subscribed && access.freeLeft > 0,
               // Two sessions a week is a subscriber's target.
               showWeek: !access.known || access.subscribed,
             }}

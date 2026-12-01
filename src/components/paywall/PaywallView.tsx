@@ -6,27 +6,27 @@ import { useState, useTransition } from "react";
 import { startCheckout } from "@/app/paywall/actions";
 import { FlowLink } from "@/components/legal/FlowLink";
 import type { Direction } from "@/lib/retest-view";
+import {
+  ANNUAL_SAVING_TAG,
+  DEFAULT_PLAN,
+  PLAN_NAME,
+  PLAN_ORDER,
+  continueLabel,
+  planCardLine,
+  renewalNotice,
+  type BillingPlan,
+} from "@/lib/pricing";
 import { paidSessionsItem } from "@/lib/session-plan";
 
-type Plan = "annual" | "monthly";
-
 /*
- * The prices shown on the cards, the button and the disclosure. What Stripe
- * charges comes from STRIPE_PRICE_ANNUAL and STRIPE_PRICE_MONTHLY: a change
- * there has to change here too.
- */
-const PRICE: Record<Plan, string> = { annual: "$79", monthly: "$7.99" };
-
-const DISCLOSURE: Record<Plan, string> = {
-  annual: `${PRICE.annual} per year. Renews automatically each year until you cancel. Cancel anytime in Settings and keep the subscription until the end of the year you paid for. Full refund within 14 days of each yearly charge.`,
-  monthly: `${PRICE.monthly} per month. Renews automatically each month until you cancel. Cancel anytime in Settings and keep the subscription until the end of the month you paid for. No refunds for partial months.`,
-};
-
-/*
+ * The prices on the cards, the button and the renewal notice come from
+ * `src/lib/pricing.ts`, which the landing shares.
+ *
  * Only what the subscription actually unlocks, each line checked against a
  * gate: a new drill log past the free allowance (`log_drill_session`), the
- * re-test and the plan it makes (`saveRetest`), and Progress's chart,
- * history and weeks count (`/progress`, withheld on the server). The first
+ * re-test and the plan it makes (`saveRetest`), and Progress's chart and
+ * history (`/progress`, withheld on the server; the weeks count comes with
+ * them and is not listed). The first
  * line names the allowance through the constant. Nothing here mentions a
  * four-skill breakdown on day 0: it is not built (cut from batch E), and
  * no line may mention it unless it ships.
@@ -34,7 +34,7 @@ const DISCLOSURE: Record<Plan, string> = {
 const FEATURES = [
   paidSessionsItem(undefined, ", with your numbers saved"),
   "Your re-test, its result, and the plan built from it",
-  "Your readiness chart, re-test history and weeks with both sessions",
+  "Your readiness chart and re-test history",
 ];
 
 /**
@@ -86,7 +86,7 @@ export function PaywallView({
   pitch?: "sessions" | "retest";
 }) {
   const pitch = pitchFor(reading, pitchKind);
-  const [plan, setPlan] = useState<Plan>("annual");
+  const [plan, setPlan] = useState<BillingPlan>(DEFAULT_PLAN);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -141,39 +141,39 @@ export function PaywallView({
         </div>
 
         <div role="radiogroup" aria-label="Billing period" className="mt-1 flex flex-col gap-2.5">
-          <PlanCard
-            selected={plan === "annual"}
-            onSelect={() => setPlan("annual")}
-            value="annual"
-            name="Annual"
-            price={`${PRICE.annual} / year · equivalent to $6.58 per month`}
-            badge="SAVE 17%"
-          />
-          <PlanCard
-            selected={plan === "monthly"}
-            onSelect={() => setPlan("monthly")}
-            value="monthly"
-            name="Monthly"
-            price={`${PRICE.monthly} / month · billed monthly`}
-          />
+          {/* Monthly first and preselected (`PLAN_ORDER`, `DEFAULT_PLAN`). */}
+          {PLAN_ORDER.map((option) => (
+            <PlanCard
+              key={option}
+              selected={plan === option}
+              onSelect={() => setPlan(option)}
+              value={option}
+              name={PLAN_NAME[option]}
+              price={planCardLine(option)}
+              badge={option === "annual" ? ANNUAL_SAVING_TAG : undefined}
+            />
+          ))}
         </div>
 
         <div className="mt-0.5 flex flex-col gap-2.5">
-          <p aria-live="polite" className="text-[16px] leading-[1.5] text-ink-2">
-            {DISCLOSURE[plan]}
-          </p>
           <button
             type="button"
             onClick={handleContinue}
             disabled={pending}
             className="flex h-[52px] w-full items-center justify-center rounded-lg bg-optic text-[15px] font-semibold text-optic-ink transition-colors hover:bg-optic-hover active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
           >
-            {pending
-              ? "Taking you to checkout…"
-              : plan === "annual"
-                ? `Continue · ${PRICE.annual}/year`
-                : `Continue · ${PRICE.monthly}/month`}
+            {pending ? "Taking you to checkout…" : continueLabel(plan)}
           </button>
+          {/* The renewal notice for the chosen period: legal fine print
+              directly under the button it belongs to, so 14px (DESIGN.md,
+              Typography; `data-fine-print` marks it for /verify). */}
+          <p
+            data-fine-print
+            aria-live="polite"
+            className="text-[14px] leading-[1.5] tabular-nums text-ink-2"
+          >
+            {renewalNotice(plan)}
+          </p>
           {error && (
             <p role="alert" className="text-center text-[16px] leading-[1.45] text-danger">
               {error}
@@ -191,7 +191,7 @@ export function PaywallView({
 
 /**
  * A native radio inside each card, visually hidden: assistive tech hears
- * "Annual, radio button, checked, 1 of 2" and arrow keys switch plans. Both
+ * "Monthly, radio button, checked, 1 of 2" and arrow keys switch plans. Both
  * cards carry the radio dot; the Annual card used to swap its dot for the
  * SAVE badge, so it had no selection indicator at all.
  */
@@ -205,7 +205,7 @@ function PlanCard({
 }: {
   selected: boolean;
   onSelect: () => void;
-  value: Plan;
+  value: BillingPlan;
   name: string;
   price: string;
   badge?: string;

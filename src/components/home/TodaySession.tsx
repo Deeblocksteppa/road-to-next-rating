@@ -71,6 +71,7 @@ export function TodaySession({
   weekly,
   secondary = false,
   showWeek = true,
+  free = false,
   blocked = false,
   ended = false,
   showGate = true,
@@ -87,6 +88,12 @@ export function TodaySession({
   secondary?: boolean;
   /** Show the week's count. False for a player without a subscription. */
   showWeek?: boolean;
+  /**
+   * This session comes out of the free allowance (no subscription, free
+   * sessions left): the start button's tag reads "25 MIN · FREE". That tag is
+   * the whole statement of the deal here; there is no sentence and no link.
+   */
+  free?: boolean;
   /**
    * A new drill log would be refused: no subscription and no free sessions
    * left (`getSessionAccess`). Nothing here then offers a session.
@@ -184,7 +191,9 @@ export function TodaySession({
         >
           {startedToday ? "Finish today's session" : "Start today's session"}
           {minutesLeft > 0 && (
-            <span className="font-mono text-[11px] opacity-75">{minutesLeft} MIN</span>
+            <span className="font-mono text-[11px] tabular-nums opacity-75">
+              {minutesLeft} MIN{free ? " · FREE" : ""}
+            </span>
           )}
         </Link>
       )}

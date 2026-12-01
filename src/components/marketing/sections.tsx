@@ -6,11 +6,13 @@ import { QUESTIONS } from "@/lib/questions";
 import {
   freeGuidedSessionsItem,
   landingPricingBody,
-  offeredInAppLine,
+  offeredAfterFreeLine,
   paidSessionsItem,
   soAreFreeSessionsLine,
+  startFreeSessionsLabel,
 } from "@/lib/session-plan";
-import { BreakMark, BreakRule } from "./BreakRule";
+import { BreakRule } from "./BreakRule";
+import { PricingCards } from "./PricingCards";
 import { RiseIn } from "./RiseIn";
 import {
   PriorityTable,
@@ -25,7 +27,6 @@ import {
   Body,
   Caption,
   Cta,
-  GhostCta,
   Section,
   SectionHeading,
   Statement,
@@ -392,9 +393,10 @@ export function Progress() {
  *     (the chart and history only once a re-test exists).
  *   – After a subscription ends, the plan and the logged numbers stay
  *     (PRODUCT.md, "Never locked"), which is what the caption says.
- *   – The offer is made inside the app on the plan (and Home) while the free
- *     session is unused, and under the recap of the free session. Not here:
- *     no CTA on this page goes to the paywall or to Checkout.
+ *   – The offer is first made inside the app under the recap of the free
+ *     session (Home and the plan only mark that session as free). Settings
+ *     carries a quiet row from the first day. Not here: no CTA on this page
+ *     goes to the paywall or to Checkout.
  *
  * The allowance is worded from the constant (`session-plan.ts`), never typed.
  * No line mentions a four-skill breakdown on day 0: that is not built.
@@ -415,34 +417,6 @@ const PAID = [
   "Your readiness chart, re-test history and weeks with both sessions",
 ];
 
-function TierList({ items, tone }: { items: string[]; tone: "ink-1" | "ink-2" }) {
-  return (
-    <ul className="flex flex-col gap-3.5">
-      {items.map((item) => (
-        <li
-          key={item}
-          className={`flex gap-3 text-[16px] leading-[1.55] ${tone === "ink-1" ? "text-ink-1" : "text-ink-2"}`}
-        >
-          <span
-            aria-hidden="true"
-            className="mt-[10px] h-[5px] w-[5px] shrink-0 rounded-full bg-ink-3"
-          />
-          {item}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** A tier's name: a short mono label, never the accent. */
-function TierName({ children }: { children: React.ReactNode }) {
-  return (
-    <h3 className="font-mono text-[11px] uppercase leading-[1.6] tracking-[0.16em] text-ink-2">
-      {children}
-    </h3>
-  );
-}
-
 export function Pricing() {
   return (
     <Section id="pricing" className="border-t border-line-soft">
@@ -452,68 +426,18 @@ export function Pricing() {
       </RiseIn>
 
       {/*
-        Two cards at the same weight: same border, same ground. Neither owns
-        the accent. The free card used to wear an optic border and tint, which
-        made the two read as "recommended" and "other" rather than as two
-        tiers. The free action is a neutral button here because the page's
-        loudest ask is the optic close directly below.
+        The free card is neutral; the paid card is the section's marked one
+        (1.5px optic outline, raised surface, optic label and button). Its
+        Monthly / Annual switch only changes the price it states: both
+        buttons go to the assessment, and nothing here links to a checkout.
       */}
       <RiseIn delay={80} className="mt-10 grid gap-5 md:mt-12 md:grid-cols-2 md:gap-6">
-        <div className="flex flex-col rounded-2xl border border-line bg-surface p-6 md:p-8">
-          <TierName>Free</TierName>
-          <p className="mt-6 font-display text-[48px] font-extrabold leading-none tabular-nums text-ink">
-            $0
-          </p>
-          <p className="mt-3 text-[16px] leading-[1.5] text-ink-2">No card needed.</p>
-          <div className="mt-8">
-            <TierList items={FREE} tone="ink-1" />
-          </div>
-          <div className="mt-auto pt-8">
-            <GhostCta href={START} className="w-full">
-              Start the assessment
-            </GhostCta>
-          </div>
-        </div>
-
-        <div className="flex flex-col rounded-2xl border border-line bg-surface p-6 md:p-8">
-          <div className="flex items-center justify-between gap-4">
-            <TierName>Full program</TierName>
-            <span className="inline-flex shrink-0 items-center rounded-xs bg-optic px-[9px] py-[5px] font-mono text-[10px] uppercase leading-none tracking-[0.10em] text-optic-ink">
-              Best value
-            </span>
-          </div>
-          {/* Annual is the hero; monthly is the same offer stated smaller,
-              not hidden. */}
-          <p className="mt-6 font-display text-[48px] font-extrabold leading-none tabular-nums text-ink">
-            $79
-            <span className="text-[17px] font-semibold tracking-normal text-ink-2">/year</span>
-          </p>
-          <p className="mt-3 text-[16px] leading-[1.5] tabular-nums text-ink-2">
-            $6.58 a month, billed yearly. Saves 17% over monthly.
-          </p>
-          <p className="mt-1 text-[16px] leading-[1.5] tabular-nums text-ink-2">
-            Or $7.99 a month, billed monthly.
-          </p>
-          <p className="mt-7 text-pretty text-[17px] font-semibold leading-[1.4] text-ink">
-            The whole three weeks, and the re-test that shows what changed.
-          </p>
-          <div className="mt-5">
-            <TierList items={PAID} tone="ink-2" />
-          </div>
-          <div className="mt-auto pt-8">
-            <div className="flex gap-3 border-t border-line pt-5">
-              <BreakMark className="mt-1 shrink-0" />
-              <p className="text-pretty text-[16px] leading-[1.5] text-ink-1">
-                {offeredInAppLine()}
-              </p>
-            </div>
-          </div>
-        </div>
+        <PricingCards free={FREE} paid={PAID} startHref={START} paidCta={startFreeSessionsLabel()} />
       </RiseIn>
 
       <RiseIn delay={140} className="mt-8">
         <Caption className="text-center">
-          Cancel anytime. Your plan and what you&apos;ve logged stay.
+          {offeredAfterFreeLine()} Cancel anytime. Your plan and what you&apos;ve logged stay.
         </Caption>
       </RiseIn>
 

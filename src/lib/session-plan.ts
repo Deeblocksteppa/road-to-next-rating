@@ -75,7 +75,8 @@ export function freeSessionsNoun(n: number = FREE_SESSIONS, adjective = ""): str
 
 /**
  * The allowance as the subject of a sentence: "Your first session is" or
- * "Your first 2 sessions are". For "… free." (row 6) and "… ready" (row 32).
+ * "Your first 2 sessions are". For "… ready" (row 32). Row 6, "… free.", was
+ * the deal line on Home and the plan, removed 2026-11-30.
  */
 export function freeSessionsPhrase(n: number = FREE_SESSIONS): string {
   return `Your ${freeSessionsNoun(n)} ${n === 1 ? "is" : "are"}`;
@@ -194,9 +195,28 @@ export function landingPricingBody(n: number = FREE_SESSIONS): string {
   return `No card to start. You get the diagnosis, the whole plan and ${free} free. The Full program is every session after ${n === 1 ? "it" : "them"}, and the re-test.`;
 }
 
-/** Row 28, on the landing's paid card: where the offer is made. */
-export function offeredInAppLine(n: number = FREE_SESSIONS): string {
-  return `Offered inside the app, on your plan and after your ${freeSessionsNoun(n)}.`;
+/**
+ * The landing's pricing caption, first sentence: where the offer is made.
+ * "Offered inside the app after your first session." (It replaced row 28 when
+ * the plan's and Home's deal line went: the recap of the last free session is
+ * now the first place the offer appears.)
+ */
+export function offeredAfterFreeLine(n: number = FREE_SESSIONS): string {
+  return `Offered inside the app after your ${freeSessionsNoun(n)}.`;
+}
+
+/** The landing's paid card button: "Start with your free session". It goes to the assessment. */
+export function startFreeSessionsLabel(n: number = FREE_SESSIONS): string {
+  return n === 1 ? "Start with your free session" : `Start with your ${n} free sessions`;
+}
+
+/**
+ * The plan's meta row for a player with the allowance untouched: FIRST
+ * SESSION · Free ("First 2 sessions" above 1). The label is set in mono caps.
+ */
+export function freeSessionsRow(n: number = FREE_SESSIONS): { label: string; value: string } {
+  const noun = freeSessionsNoun(n);
+  return { label: noun.charAt(0).toUpperCase() + noun.slice(1), value: "Free" };
 }
 
 /** Row 22, the landing's pricing heading, second sentence: "So is your first session." */

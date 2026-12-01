@@ -18,7 +18,6 @@ import {
 } from "@/lib/drill-sessions";
 import { loadPlanDrills } from "@/lib/plan-drills";
 import { getPlanTimeline } from "@/lib/plan-timeline";
-import { FreeDealLine } from "@/components/session/SessionGate";
 import { getSessionAccess } from "@/lib/session-gate";
 import { lastResultBefore, lastSessionOf } from "@/lib/session-recap";
 import { subscriptionHasEnded } from "@/lib/subscription-ended";
@@ -70,9 +69,10 @@ export default async function HomePage({
   // Only on a known answer; if the profile couldn't be read the start button
   // shows and the database decides.
   const blocked = access.known && !access.canLog;
-  // No subscription, free sessions still left: the deal is stated under the
-  // start button, and the week's count (a subscriber's target) is not shown.
-  const showDeal = access.known && !access.subscribed && access.freeLeft > 0;
+  // No subscription, free sessions still left: the start button's tag says
+  // the session is free ("25 MIN · FREE"), and the week's count (a
+  // subscriber's target) is not shown.
+  const onFreeSession = access.known && !access.subscribed && access.freeLeft > 0;
   const showWeek = !access.known || access.subscribed;
 
   // Only a blocked player needs these two. The last session's numbers, so
@@ -154,13 +154,14 @@ export default async function HomePage({
   // A blocked player gets none of these: each promises a session or counts
   // down to a re-test that needs a subscription. The gate line under the
   // drills (`TodaySession`) says what is true instead. Nor does a player on
-  // the free allowance: the line under their button is the deal.
+  // the free allowance: nothing sits under their button (no countdown to a
+  // re-test that needs a subscription).
   // The locked re-test block, when it shows, is the screen's one offer: the
-  // deal line and the gate line give way to it.
+  // gate line gives way to it.
   const lockedRetest = retestOpen && retestLocked;
   // The block's link is the accent only when no start button is.
   const startButton = !blocked && !todayDone && !allDone;
-  const caption = blocked || showDeal
+  const caption = blocked || onFreeSession
     ? null
     : homeCaption(
         weekContext((plan?.retest_date as string | null) ?? null),
@@ -237,13 +238,12 @@ export default async function HomePage({
             // Secondary only under a re-test the player can take.
             secondary={retestOpen && !retestLocked}
             showWeek={showWeek}
+            free={onFreeSession}
             blocked={blocked}
             showGate={!lockedRetest}
             ended={ended}
             lastSession={lastSession}
           />
-
-          {showDeal && !lockedRetest && <FreeDealLine from="/home" className="-mt-2 pb-1" />}
 
           {caption && (
             // Sentence case in the body voice: at four to eight words, spaced

@@ -340,7 +340,7 @@ True-neutral near-blacks with a whisper of warmth (no blue cast) carry the entir
 - **H2** (600, 17–18px → 20px): card titles, section headers.
 - **Body** (400, 16px, LH 1.6 → 1.7 desktop, color `ink-2`): explanations, descriptions, every sentence a player reads: paragraphs, helper text, captions, error messages, teasers, caveats. 16px at every width, matching the landing page. This supersedes the 15px mobile body in `Design/DESIGN_SYSTEM.md` §2.
 - **Small** (400, 15px, LH 1.5, color `ink-2`): a secondary single line that is not a sentence: a row date, a "· 3-week plan" fragment, a form label, a price term. A sentence is Body, at 16px.
-- **Fine print** (400, 14px, LH 1.5, color `ink-2`): legal text under a button, and nowhere else: the save form's consent line. The one place a sentence runs under 16px. Marked `data-fine-print` so `/verify` knows it.
+- **Fine print** (400, 14px, LH 1.5, color `ink-2`): legal text under a button, and nowhere else: the save form's consent line and the paywall's renewal notice. The one place a sentence runs under 16px. Marked `data-fine-print` so `/verify` knows it.
 - **Small UI** (400–500, 15px, LH 1.5): the ghost/tertiary button and text-link label (Components, Buttons). Was 14px; raised with Small so no sans text in the app runs under 15px, except Fine print. `marketing-small` (14px) is the landing's own step and unchanged.
 - **Eyebrow / Badge** (400, 10px, uppercase, tracking +0.16em / +0.10em, IBM Plex Mono): the label step *inside* a card or pill, one notch below the standalone Label. Already specified under Components (Cards, Badges) and used in 46 places across the app; recorded here so the ramp is complete rather than split between the token list and the prose.
 - **Label** (400/500, 11px, uppercase, tracking +0.14em, IBM Plex Mono): every standalone eyebrow, unit, and countdown that is not inside a card or badge. Tracking widens for emphasis (0.22em on reveal eyebrows, 0.42em on the "RATING" wordmark subtitle) and narrows for density (0.10–0.12em on nav/counters/badges).
@@ -403,7 +403,7 @@ Buttons, cards, and inputs all share the same restraint: flat fills, one radius 
 - **Shadow strategy:** none — see Elevation & Depth.
 - **Internal padding:** 20px default.
 - **Eyebrow:** mono 10px, tracking 0.14–0.16em, `ink-3`. **Title:** Archivo 700, 20px.
-- **Accent-tinted variant:** border `optic` + bg tint at `rgba(216,227,76,0.05)` — the paywall's selected plan. The plan screen no longer uses it: "In your games" is a mono label and a sentence under a hairline.
+- **Accent-tinted variant:** border `optic` + bg tint at `rgba(216,227,76,0.05)` — the paywall's selected plan. (The landing's paid pricing card is its own treatment: a 1.5px `optic` outline on `surface-2`, no tint; see DESIGN_SYSTEM.md, Landing.) The plan screen no longer uses it: "In your games" is a mono label and a sentence under a hairline.
 
 ### Inputs / Fields
 - **Style:** height 48px, `radius-md` (12px), bg `surface`, border `line-strong`, padding 0 16px, 16px font, placeholder `ink-3`. 16px also stops iOS Safari zooming the page when a field is focused.

@@ -5,13 +5,13 @@ import { useState } from "react";
 
 import { SkillTitle } from "@/components/diagnosis/SkillTitle";
 import { DrillRow } from "@/components/plan/DrillRow";
-import { FreeDealLine, SessionGate } from "@/components/session/SessionGate";
+import { SessionGate } from "@/components/session/SessionGate";
 import { ReadingRows } from "@/components/ui/reading-rows";
 import { AUTH_ERRORS } from "@/lib/auth-errors";
 import { SKILL_TITLES } from "@/lib/diagnoses";
 import type { Drill } from "@/lib/drills";
 import type { TodayLogEntry, WeeklyProgress } from "@/lib/drill-sessions";
-import { SESSIONS_PER_WEEK, freeAccountLine, sessionMinutes } from "@/lib/session-plan";
+import { SESSIONS_PER_WEEK, freeAccountLine, freeSessionsRow, sessionMinutes } from "@/lib/session-plan";
 import type { SkillId } from "@/lib/types";
 import { planStatusLine, type WeekContext } from "@/lib/week-status";
 
@@ -71,10 +71,11 @@ interface MemberContext {
    */
   showWeek: boolean;
   /**
-   * No subscription and free sessions still left: the one quiet line under
-   * the action that states the deal, with a link to the paywall.
+   * No subscription and free sessions still left: the meta row FIRST
+   * SESSION · Free, between SESSION and RE-TEST. A row, not a sentence, and
+   * no link to the paywall.
    */
-  showDeal: boolean;
+  firstSessionFree: boolean;
 }
 
 /**
@@ -95,9 +96,8 @@ interface MemberContext {
  *   - signed in and blocked (no subscription, no free sessions left): the
  *     gate line and a text link to the paywall, no button and no accent.
  *
- * While free sessions are left, one quiet line under the action states the
- * deal ("Your first session is free. The rest is the Full program."), with
- * the link on "Full program". It is text, not a second button.
+ * While free sessions are left, the plan's rows carry FIRST SESSION · Free
+ * (`freeSessionsRow`, from `FREE_SESSIONS`). Nothing under the action sells.
  *
  * A drill row never starts anything: it opens the drill's page, read-only.
  * Sessions start here or on Home, and always at the first drill not yet
@@ -140,6 +140,8 @@ export function PlanView({
   const canStart =
     member !== null && !blocked && drills.length > 0 && !todayComplete && (!weekComplete || inProgress);
 
+  const firstSessionFree = Boolean(member?.firstSessionFree) && !blocked;
+
   const rows = [
     { label: "Plan", value: `${weeksTarget} weeks · ${SESSIONS_PER_WEEK} sessions a week` },
     {
@@ -149,6 +151,8 @@ export function PlanView({
     ...(member?.showWeek
       ? [{ label: "This week", value: `${member.weekly.completed} of ${member.weekly.total} sessions` }]
       : []),
+    // FIRST SESSION · Free, while the free allowance is untouched.
+    ...(firstSessionFree ? [freeSessionsRow()] : []),
     { label: "Re-test", value: retestWhen },
   ];
 
@@ -181,7 +185,7 @@ export function PlanView({
       </header>
 
       {/* ── The plan's shape ── */}
-      <ReadingRows rows={rows} />
+      <ReadingRows rows={rows} wideLabels={firstSessionFree} />
 
       {/* ── The drills: each row opens its page ── */}
       {drills.length === 0 ? (
@@ -237,10 +241,6 @@ export function PlanView({
         <p role="status" className="text-pretty text-[16px] leading-[1.6] text-ink">
           {planStatusLine(member.week, member.weekly, todayComplete, member.loggedToday)}
         </p>
-      )}
-      {member && member.showDeal && !blocked && drills.length > 0 && (
-        // The deal, stated once and quietly while the free allowance lasts.
-        <FreeDealLine from="/plan" className="-mt-3" />
       )}
 
       {/* ── What goes with the drills: one sentence each ── */}

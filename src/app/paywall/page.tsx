@@ -46,7 +46,7 @@ export default async function PaywallPage({
   //     real re-test: a retake of the assessment also leaves two readings,
   //     and their difference is not a re-test result to sell on.
   //   - From a re-test they can't take (`for=retest`): the re-test.
-  //   - Everything else (a blocked session, the plan's line, Settings): the
+  //   - Everything else (a blocked session, the plan's gate line, Settings): the
   //     Full program's sessions.
   // A failed read only costs the tailored headline.
   const retestId = RETEST_PATH.exec(returnTo)?.[1] ?? null;
