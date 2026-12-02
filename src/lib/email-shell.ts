@@ -87,7 +87,7 @@ function lineHtml({ copy, link }: ShellLine): string {
   const anchor = link
     ? ` <a href="${link.href}" style="color:${INK};text-decoration:underline;">${esc(link.label)}</a>`
     : "";
-  return paragraph(`${esc(copy)}${anchor}`, `${SANS}font-size:15px;line-height:1.6;color:${INK_3};`);
+  return paragraph(`${esc(copy)}${anchor}`, `${SANS}font-size:16px;line-height:1.6;color:${INK_3};`);
 }
 
 export function renderEmailShell(shell: EmailShell): string {
@@ -96,7 +96,7 @@ export function renderEmailShell(shell: EmailShell): string {
   const footerLink = `color:${INK_3};text-decoration:underline;`;
 
   const unsubscribeHtml = unsubscribe
-    ? `<p style="margin:12px 0 0;${footer}">${esc(unsubscribe.copy)} <a href="${unsubscribe.href}" style="${footerLink}word-break:break-all;">${esc(unsubscribe.href)}</a></p>`
+    ? `<p style="margin:12px 0 0;${SANS}font-size:16px;line-height:1.6;color:${INK_3};">${esc(unsubscribe.copy)} <a href="${unsubscribe.href}" style="${footerLink}word-break:break-all;">${esc(unsubscribe.href)}</a></p>`
     : "";
 
   return `<!DOCTYPE html>
