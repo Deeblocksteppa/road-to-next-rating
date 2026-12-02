@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 
+import { BRAND_NAME, SUPPORT_EMAIL, renderEmailShell } from "@/lib/email-shell";
 import { freeSessionsReadyPhrase } from "@/lib/session-plan";
 
 /**
@@ -30,32 +31,36 @@ export interface RenderedEmail {
   html: string;
 }
 
-const FONT = "font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;";
-const BODY = `${FONT}font-size:16px;line-height:1.6;color:#1a1a1a;`;
-const FOOTER = `${FONT}font-size:15px;line-height:1.6;color:#666666;`;
+/** A sentence that ends in a link: "Unsubscribe: https://…". */
+type LinkLine = { copy: string; link: string };
 
-/** A sentence that may end in a link: "Unsubscribe: https://…". */
-type Line = { copy: string; link?: string };
-
-function lineText({ copy, link }: Line): string {
-  return link ? `${copy} ${link}` : copy;
-}
-
-function lineHtml({ copy, link }: Line, style: string): string {
-  const anchor = link ? ` <a href="${link}" style="color:inherit;">${link}</a>` : "";
-  return `<p style="${style}">${copy}${anchor}</p>`;
-}
-
-function render(subject: string, body: Line, footer: Line): RenderedEmail {
+/**
+ * One reminder, both ways. The plain-text version is the body, then the
+ * unsubscribe line, each link written out after its sentence, then the
+ * footer's two lines. The HTML version is the same words in the shared shell:
+ * the subject is the heading, and a body link becomes the button.
+ */
+function render(
+  subject: string,
+  body: { copy: string; button?: { label: string; href: string } },
+  unsubscribe: LinkLine
+): RenderedEmail {
+  const bodyText = body.button ? `${body.copy} ${body.button.href}` : body.copy;
   return {
     subject,
-    text: `${lineText(body)}\n\n${lineText(footer)}`,
-    html: `${lineHtml(body, BODY)}${lineHtml(footer, FOOTER)}`,
+    text: [bodyText, `${unsubscribe.copy} ${unsubscribe.link}`, `${BRAND_NAME}\n${SUPPORT_EMAIL}`].join("\n\n"),
+    html: renderEmailShell({
+      title: subject,
+      heading: subject,
+      text: [body.copy],
+      action: body.button ? { button: body.button } : undefined,
+      unsubscribe: { copy: unsubscribe.copy, href: unsubscribe.link },
+    }),
   };
 }
 
 /** Under both session reminders: why it came, and the way out. */
-function sessionReminderFooter(unsubscribeUrl: string): Line {
+function sessionReminderFooter(unsubscribeUrl: string): LinkLine {
   return { copy: "You're getting this because session reminders are on. Unsubscribe:", link: unsubscribeUrl };
 }
 
@@ -116,7 +121,8 @@ export function renderRetestReminder(opts: {
     "Your re-test is open",
     {
       copy: `Three weeks ago you started training ${opts.skill}. Your re-test is open now. Take it and see what changed:`,
-      link: opts.retestUrl,
+      // The app's own label for this step.
+      button: { label: "Take your re-test", href: opts.retestUrl },
     },
     {
       copy: "You're getting this because re-test reminders are on. Unsubscribe:",
