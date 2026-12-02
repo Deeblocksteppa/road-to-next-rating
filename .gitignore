@@ -47,3 +47,6 @@ audit/screens/
 
 # /test-user records the anonymous rows a test run creates here, until cleanup.
 .claude/skills/test-user/anon-ledger.json
+
+# Rendered by scripts/email-preview.ts, made-up data.
+audit/email-previews/
