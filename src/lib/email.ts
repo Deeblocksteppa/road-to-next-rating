@@ -31,37 +31,42 @@ export interface RenderedEmail {
   html: string;
 }
 
-/** A sentence that ends in a link: "Unsubscribe: https://…". */
-type LinkLine = { copy: string; link: string };
+/** Why the email came, and the signed link that turns these reminders off. */
+type UnsubscribeLine = { reason: string; link: string };
 
 /**
  * One reminder, both ways. The plain-text version is the body, then the
- * unsubscribe line, each link written out after its sentence, then the
- * footer's two lines. The HTML version is the same words in the shared shell,
- * with no heading (the subject and the first sentence already say it), and a
- * body link becomes the button.
+ * unsubscribe line, each link written out after its sentence ("…are on.
+ * Unsubscribe: https://…"), then the footer's two lines. The HTML version is
+ * the same words in the shared shell, with no heading (the subject and the
+ * first sentence already say it); a body link becomes the button, and the
+ * unsubscribe address sits behind the word "Unsubscribe".
  */
 function render(
   subject: string,
   body: { copy: string; button?: { label: string; href: string } },
-  unsubscribe: LinkLine
+  unsubscribe: UnsubscribeLine
 ): RenderedEmail {
   const bodyText = body.button ? `${body.copy} ${body.button.href}` : body.copy;
   return {
     subject,
-    text: [bodyText, `${unsubscribe.copy} ${unsubscribe.link}`, `${BRAND_NAME}\n${SUPPORT_EMAIL}`].join("\n\n"),
+    text: [
+      bodyText,
+      `${unsubscribe.reason} Unsubscribe: ${unsubscribe.link}`,
+      `${BRAND_NAME}\n${SUPPORT_EMAIL}`,
+    ].join("\n\n"),
     html: renderEmailShell({
       title: subject,
       text: [body.copy],
       action: body.button ? { button: body.button } : undefined,
-      unsubscribe: { copy: unsubscribe.copy, href: unsubscribe.link },
+      unsubscribe: { copy: unsubscribe.reason, label: "Unsubscribe", href: unsubscribe.link },
     }),
   };
 }
 
 /** Under both session reminders: why it came, and the way out. */
-function sessionReminderFooter(unsubscribeUrl: string): LinkLine {
-  return { copy: "You're getting this because session reminders are on. Unsubscribe:", link: unsubscribeUrl };
+function sessionReminderFooter(unsubscribeUrl: string): UnsubscribeLine {
+  return { reason: "You're getting this because session reminders are on.", link: unsubscribeUrl };
 }
 
 /**
@@ -125,7 +130,7 @@ export function renderRetestReminder(opts: {
       button: { label: "Take your re-test", href: opts.retestUrl },
     },
     {
-      copy: "You're getting this because re-test reminders are on. Unsubscribe:",
+      reason: "You're getting this because re-test reminders are on.",
       link: opts.unsubscribeUrl,
     }
   );

@@ -86,10 +86,11 @@ export interface EmailShell {
   /** Quieter lines under the action. */
   after?: ShellLine[];
   /**
-   * The unsubscribe line in the footer: the sentence, then the link shown as
-   * its own address, as the plain-text version has it.
+   * The unsubscribe line in the footer: the sentence, then a short link
+   * ("Unsubscribe"). The address itself is not shown in the HTML; the
+   * plain-text version writes it out.
    */
-  unsubscribe?: { copy: string; href: string };
+  unsubscribe?: { copy: string; label: string; href: string };
   /** Previews point this at a local file. Real emails leave it alone. */
   logoUrl?: string;
 }
@@ -136,7 +137,7 @@ export function renderEmailShell(shell: EmailShell): string {
   const footerLink = `color:${INK_3};text-decoration:underline;`;
 
   const unsubscribeHtml = unsubscribe
-    ? `<p class="rtnr-muted" style="margin:12px 0 0;${SANS}font-size:16px;line-height:1.6;color:${INK_3};">${esc(unsubscribe.copy)} <a class="rtnr-link" href="${unsubscribe.href}" style="${footerLink}word-break:break-all;">${esc(unsubscribe.href)}</a></p>`
+    ? `<p class="rtnr-muted" style="margin:12px 0 0;${SANS}font-size:16px;line-height:1.6;color:${INK_3};">${esc(unsubscribe.copy)} <a class="rtnr-link" href="${unsubscribe.href}" style="${footerLink}">${esc(unsubscribe.label)}</a></p>`
     : "";
 
   return `<!DOCTYPE html>
