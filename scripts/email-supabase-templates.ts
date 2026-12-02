@@ -97,7 +97,7 @@ export const SUPABASE_TEMPLATES: Record<string, EmailShell> = {
   "magic-link": linkTemplate({
     title: "Your log-in link",
     heading: "Your log-in link",
-    body: "Follow the link below to sign in. This link expires shortly and can only be used once.",
+    body: "Follow the link below to log in. This link expires shortly and can only be used once.",
     button: "Log in",
     href: CONFIRMATION_URL,
   }),
