@@ -15,7 +15,6 @@ import {
   freeGuidedSessionsItem,
   freeRemindersLine,
   landingPricingBody,
-  offeredAfterFreeLine,
   freeSessionsRow,
   startFreeSessionsLabel,
   fullProgramSessionsLine,
@@ -121,8 +120,6 @@ eq(
   landingPricingBody(2),
   "No card to start. You get the diagnosis, the whole plan and 2 guided sessions free. The Full program is every session after them, and the re-test."
 );
-eq("landing caption, 1", offeredAfterFreeLine(1), "Offered inside the app after your first session.");
-eq("landing caption, 2", offeredAfterFreeLine(2), "Offered inside the app after your first 2 sessions.");
 eq("landing paid button, 1", startFreeSessionsLabel(1), "Start with your free session");
 eq("landing paid button, 2", startFreeSessionsLabel(2), "Start with your 2 free sessions");
 eq("plan row, 1", freeSessionsRow(1), { label: "First session", value: "Free" });

@@ -21,7 +21,7 @@ Judge every screen on all ten. Each finding names the criteria it falls under.
 7. **Flow.** The player can always find the next step; no dead ends; gates say honestly what they need.
 8. **Landing consistency.** The app keeps the landing page's promises and matches its visual language.
 9. **Readability.** Body at least 16px (legal fine print under a button may be 14px), contrast tokens, clean wraps at 375, mono caps kept short.
-10. **Paid value.** The free and paid split matches PRODUCT.md. The offer sits where PRODUCT.md puts it: one quiet line on the plan while the free allowance lasts, then under the results of the last free session, never at entry. Nothing on PRODUCT.md's "Never locked" list is blocked, and no screen that knows the player is blocked offers a button that leads to a refusal. Desire, not resentment; no pressure moments.
+10. **Paid value.** The free and paid split matches PRODUCT.md. The offer sits where PRODUCT.md puts it: the first offer, with the accent, under the results of the last free session; Settings' quiet row, the locked re-test block or banner once its date comes, and Progress's locked state are the other places it allows; never at entry. While the free allowance lasts, the plan shows a `FIRST SESSION · Free` row and Home's start button a `FREE` tag, neither with a link to the paywall. Nothing on PRODUCT.md's "Never locked" list is blocked, and no screen that knows the player is blocked offers a button that leads to a refusal. Desire, not resentment; no pressure moments.
 
 ## Method
 

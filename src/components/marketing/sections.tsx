@@ -6,7 +6,6 @@ import { QUESTIONS } from "@/lib/questions";
 import {
   freeGuidedSessionsItem,
   landingPricingBody,
-  offeredAfterFreeLine,
   paidSessionsItem,
   soAreFreeSessionsLine,
   startFreeSessionsLabel,
@@ -388,9 +387,10 @@ export function Progress() {
  *     subscription and `/retest` redirects to the paywall. Through the app,
  *     its result and the plan it writes come only from it, so they are paid
  *     too.
- *   – Paid: Progress's readiness chart, re-test history and weeks with both
- *     sessions. `/progress` builds and sends them only for a subscriber
- *     (the chart and history only once a re-test exists).
+ *   – Paid: Progress's readiness chart and re-test history (the weeks
+ *     count comes with them and is not listed, as on the paywall).
+ *     `/progress` builds and sends them only for a subscriber, and only once
+ *     a re-test exists.
  *   – After a subscription ends, the plan and the logged numbers stay
  *     (PRODUCT.md, "Never locked"), which is what the caption says.
  *   – The offer is first made inside the app under the recap of the free
@@ -414,7 +414,7 @@ const PAID = [
   paidSessionsItem(),
   "The re-test after three weeks, and its result",
   "The next plan, built from your re-test",
-  "Your readiness chart, re-test history and weeks with both sessions",
+  "Your readiness chart and re-test history",
 ];
 
 export function Pricing() {
@@ -427,7 +427,8 @@ export function Pricing() {
 
       {/*
         The free card is neutral; the paid card is the section's marked one
-        (1.5px optic outline, raised surface, optic label and button). Its
+        (1.5px optic outline, raised surface, optic button; its label stays in
+        the label color). Its
         Monthly / Annual switch only changes the price it states: both
         buttons go to the assessment, and nothing here links to a checkout.
       */}
@@ -437,7 +438,7 @@ export function Pricing() {
 
       <RiseIn delay={140} className="mt-8">
         <Caption className="text-center">
-          {offeredAfterFreeLine()} Cancel anytime. Your plan and what you&apos;ve logged stay.
+          Offered inside the app. Cancel anytime. Your plan and what you&apos;ve logged stay.
         </Caption>
       </RiseIn>
 

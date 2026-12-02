@@ -44,9 +44,9 @@ export function continueLabel(plan: BillingPlan): string {
 }
 
 /**
- * The renewal notice under the paywall's button, for the chosen period. The
+ * The renewal notice above the paywall's button, for the chosen period. The
  * wording is the owner's, approved by the parent (2026-11-30). The refund
- * terms in full are on /refunds, linked on the line below it.
+ * terms in full are on /refunds, linked under the button.
  */
 export function renewalNotice(plan: BillingPlan): string {
   const base = `${priceLine(plan)}. Renews automatically until you cancel in Settings.`;

@@ -195,16 +195,6 @@ export function landingPricingBody(n: number = FREE_SESSIONS): string {
   return `No card to start. You get the diagnosis, the whole plan and ${free} free. The Full program is every session after ${n === 1 ? "it" : "them"}, and the re-test.`;
 }
 
-/**
- * The landing's pricing caption, first sentence: where the offer is made.
- * "Offered inside the app after your first session." (It replaced row 28 when
- * the plan's and Home's deal line went: the recap of the last free session is
- * now the first place the offer appears.)
- */
-export function offeredAfterFreeLine(n: number = FREE_SESSIONS): string {
-  return `Offered inside the app after your ${freeSessionsNoun(n)}.`;
-}
-
 /** The landing's paid card button: "Start with your free session". It goes to the assessment. */
 export function startFreeSessionsLabel(n: number = FREE_SESSIONS): string {
   return n === 1 ? "Start with your free session" : `Start with your ${n} free sessions`;

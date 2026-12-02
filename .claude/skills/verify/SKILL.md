@@ -101,7 +101,7 @@ What `small` and `smallControls` mean:
 
 - **Exempt from 16px:** text inside an `a`, `button` or `[role=button]` whose classes mark it as a button or text link (`h-[52px]`, `h-14`, `h-11`, `h-[44px]`, `min-h-11`, `underline`). DESIGN.md sets those labels at 15px. They are still reported under `smallControls` when below 15px.
 - **Everything else is running text:** any sentence, or any line of six or more words, under 16px goes in `small`, and so does any other sans line under 15px. A link or button without those classes (a whole tappable row, a drill card, a banner) is not exempt: its sentences are running text.
-- **Legal fine print is exempt down to 14px:** text inside `[data-fine-print]` (the save form's consent line, and the paywall's renewal notice under its button). Nothing else may use the marker.
+- **Legal fine print is exempt down to 14px:** text inside `[data-fine-print]` (the save form's consent line). Nothing else may use the marker.
 - **The wordmark is exempt:** "ROAD TO NEXT" / "RATING" in the header is the logo (`brand/Logo.tsx`, marked `data-wordmark`), not copy.
 - **Mono is exempt throughout:** anything whose computed font is IBM Plex Mono (`font-mono`), meaning labels, units, badges, counters, the countdown and mono data readouts like "6/10" or "1/3 → 2/3".
 

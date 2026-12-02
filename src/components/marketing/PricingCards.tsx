@@ -42,15 +42,10 @@ function TierList({ items, tone }: { items: string[]; tone: "ink-1" | "ink-2" })
   );
 }
 
-/**
- * A tier's name: a short mono label. Neutral on the free card; optic on the
- * paid card, which is the section's one marked thing (owner, 2026-11-30).
- */
-function TierName({ children, accent = false }: { children: React.ReactNode; accent?: boolean }) {
+/** A tier's name: a short mono label in the label color, never the accent (it is a heading). */
+function TierName({ children }: { children: React.ReactNode }) {
   return (
-    <h3
-      className={`font-mono text-[11px] uppercase leading-[1.6] tracking-[0.16em] ${accent ? "text-optic" : "text-ink-2"}`}
-    >
+    <h3 className="font-mono text-[11px] uppercase leading-[1.6] tracking-[0.16em] text-ink-2">
       {children}
     </h3>
   );
@@ -60,7 +55,7 @@ function TierName({ children, accent = false }: { children: React.ReactNode; acc
  * Monthly / Annual, as two native radios drawn as one segmented control:
  * arrow keys move between them and assistive tech hears "Monthly, radio
  * button, 1 of 2". Each segment is 44px tall. The selected one is a raised
- * neutral, never the accent: the card's outline, label and button carry it.
+ * neutral, never the accent: the card's outline and button carry it.
  */
 function BillingSwitch({ plan, onChange }: { plan: BillingPlan; onChange: (plan: BillingPlan) => void }) {
   return (
@@ -137,9 +132,10 @@ export function PricingCards({
       </div>
 
       {/* The paid card is the marked one: 1.5px optic outline on the raised
-          surface, its label in optic, and the optic button. */}
+          surface and the optic button. Its label stays in the label color:
+          optic never colors a heading (CLAUDE.md rule 1). */}
       <div className="flex flex-col rounded-2xl border-[1.5px] border-optic bg-surface-2 p-6 md:p-8">
-        <TierName accent>Full program</TierName>
+        <TierName>Full program</TierName>
         <div className="mt-5">
           <BillingSwitch plan={plan} onChange={setPlan} />
         </div>

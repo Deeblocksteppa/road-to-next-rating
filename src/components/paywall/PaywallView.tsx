@@ -156,6 +156,11 @@ export function PaywallView({
         </div>
 
         <div className="mt-0.5 flex flex-col gap-2.5">
+          {/* The renewal notice for the chosen period, read before the
+              button that commits to it: body size, as any sentence. */}
+          <p aria-live="polite" className="text-[16px] leading-[1.5] tabular-nums text-ink-2">
+            {renewalNotice(plan)}
+          </p>
           <button
             type="button"
             onClick={handleContinue}
@@ -164,16 +169,6 @@ export function PaywallView({
           >
             {pending ? "Taking you to checkout…" : continueLabel(plan)}
           </button>
-          {/* The renewal notice for the chosen period: legal fine print
-              directly under the button it belongs to, so 14px (DESIGN.md,
-              Typography; `data-fine-print` marks it for /verify). */}
-          <p
-            data-fine-print
-            aria-live="polite"
-            className="text-[14px] leading-[1.5] tabular-nums text-ink-2"
-          >
-            {renewalNotice(plan)}
-          </p>
           {error && (
             <p role="alert" className="text-center text-[16px] leading-[1.45] text-danger">
               {error}
