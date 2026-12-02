@@ -8,15 +8,21 @@
  * .txt (the two versions a mail client chooses between); each Supabase
  * template as .html, with sample values in place of its template variables.
  *
- * Two things differ from a real email, both only here: the logo is the local
+ * Every .html comes twice: as sent, and "-dark", with the dark-mode styles
+ * switched on whatever the device's setting (the media query is swapped for
+ * one that always matches). A real email turns dark only on a dark device, in
+ * a mail client that reads <style> blocks.
+ *
+ * Two more things differ from a real email, both only here: the logo is the local
  * file (embedded in the page), since the production address serves it only once this is deployed,
- * and the links in the Supabase templates go nowhere.
+ * and the links in the Supabase templates point at example.com, never at the
+ * real site.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { EMAIL_LOGO_URL, renderEmailShell } from "../src/lib/email-shell";
+import { DARK_MEDIA_QUERY, EMAIL_LOGO_URL, renderEmailShell } from "../src/lib/email-shell";
 import { fixtureEmails } from "./email-fixtures";
 import { HREF_MARKER, SUPABASE_TEMPLATES } from "./email-supabase-templates";
 
@@ -31,12 +37,14 @@ const localLogo = (html: string) => html.split(EMAIL_LOGO_URL).join(logo);
 const SAMPLE: Record<string, string> = {
   "{{ .Token }}": "482913",
   "{{ .TokenHash }}": "sample-token-hash",
-  "{{ .SiteURL }}": "https://roadtonextrating.com",
-  "{{ .ConfirmationURL }}": "#",
+  "{{ .SiteURL }}": "https://example.com",
+  "{{ .ConfirmationURL }}": "https://example.com/verify?token=sample-token",
   "{{ .Email }}": "player@example.com",
   "{{ .NewEmail }}": "new.address@example.com",
   [HREF_MARKER]: "#",
 };
+
+const forceDark = (html: string) => html.split(DARK_MEDIA_QUERY).join("@media all");
 
 const written: string[] = [];
 function write(name: string, content: string) {
@@ -44,15 +52,21 @@ function write(name: string, content: string) {
   written.push(name);
 }
 
+/** The email as sent, and its dark version. */
+function writeHtml(name: string, html: string) {
+  write(`${name}.html`, html);
+  write(`${name}-dark.html`, forceDark(html));
+}
+
 for (const [name, email] of Object.entries(fixtureEmails())) {
-  write(`${name}.html`, localLogo(email.html));
+  writeHtml(name, localLogo(email.html));
   write(`${name}.txt`, `Subject: ${email.subject}\n\n${email.text}\n`);
 }
 
 for (const [name, shell] of Object.entries(SUPABASE_TEMPLATES)) {
   let html = localLogo(renderEmailShell(shell));
   for (const [variable, value] of Object.entries(SAMPLE)) html = html.split(variable).join(value);
-  write(`supabase-${name}.html`, html);
+  writeHtml(`supabase-${name}`, html);
 }
 
 const links = written

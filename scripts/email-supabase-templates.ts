@@ -11,15 +11,23 @@
  * Supabase fills in the Go template variables ({{ .Token }}, {{ .SiteURL }},
  * {{ .Email }}, …) when it sends, so they are left as literal text here.
  *
- * HREF_FROM_LIVE_TEMPLATE marks a link whose address must be copied from the
- * template that is live in the dashboard today: the repo has no record of
- * those. Confirm signup is the exception. Its link is recorded
- * (audit/signup-otp-plan.md) and written out in full.
+ * Every link is the live template's, as the owner copied it from the
+ * dashboard (2026-12-01; Confirm signup's is also recorded in
+ * audit/signup-otp-plan.md). Links are written character for character, with
+ * a raw "&": do not escape or reformat them. The wording is the live
+ * templates' too, except what the owner set that day: the fallback line under
+ * each button, and the magic link's heading and button.
  *
- * A file pasted with the marker still in it sends a button that goes nowhere,
- * so the script names every file that has one.
+ * HREF_FROM_LIVE_TEMPLATE is the marker for a link nobody has filled in yet.
+ * No template uses it today. If one ever does, the script says so, because a
+ * file pasted with the marker in it sends a button that goes nowhere.
  *
- * The files hold the body only. Each email's subject is set in its own field
+ * Each file is a whole HTML document: the <head> holds the <style> block that
+ * restyles the email in dark mode. Supabase's docs do not say whether the
+ * dashboard keeps a pasted <head>. If it drops it, the email is the light
+ * version, unchanged; check the source of a received email to know.
+ *
+ * The files hold no subject. Each email's subject is set in its own field
  * in the dashboard and is not touched by pasting: leave them as they are
  * ("{{ .Token }} is your Road to Next Rating code" for Confirm signup).
  */
@@ -31,11 +39,36 @@ import { type EmailShell, renderEmailShell } from "../src/lib/email-shell";
 
 export const HREF_MARKER = "HREF_FROM_LIVE_TEMPLATE";
 
-const IGNORE = "If you didn't ask for this, you can ignore this email.";
+/**
+ * Under each button, for a client that shows no button: the same address
+ * behind a short text link. The address itself is never written out.
+ */
+function fallback(href: string) {
+  return { copy: "Button not working?", link: { label: "Use this link", href }, tail: "." };
+}
+
+/** A button, its fallback link, then the closing line if the template has one. */
+function linkTemplate(opts: {
+  title: string;
+  heading: string;
+  body: string;
+  button: string;
+  href: string;
+  last?: string;
+}): EmailShell {
+  return {
+    title: opts.title,
+    heading: opts.heading,
+    text: [opts.body],
+    action: { button: { label: opts.button, href: opts.href } },
+    after: [fallback(opts.href), ...(opts.last ? [{ copy: opts.last }] : [])],
+  };
+}
+
+const CONFIRMATION_URL = "{{ .ConfirmationURL }}";
 
 export const SUPABASE_TEMPLATES: Record<string, EmailShell> = {
-  // The wording is the live template's (audit/signup-otp-plan.md). "1 hour"
-  // must match the OTP expiry set in the dashboard (3600 seconds).
+  // "1 hour" must match the OTP expiry set in the dashboard (3600 seconds).
   "confirm-signup": {
     title: "Your Road to Next Rating code",
     heading: "Your sign-up code",
@@ -53,36 +86,36 @@ export const SUPABASE_TEMPLATES: Record<string, EmailShell> = {
       { copy: "If you didn't sign up, you can ignore this email." },
     ],
   },
-  "reset-password": {
+  "reset-password": linkTemplate({
     title: "Reset your password",
     heading: "Reset your password",
-    text: ["Choose a new password for your Road to Next Rating account."],
-    action: { button: { label: "Reset password", href: HREF_MARKER } },
-    after: [{ copy: IGNORE }],
-  },
-  "magic-link": {
-    title: "Log in to Road to Next Rating",
-    heading: "Log in",
-    text: ["Use this button to log in to Road to Next Rating."],
-    action: { button: { label: "Log in", href: HREF_MARKER } },
-    after: [{ copy: IGNORE }],
-  },
-  "change-email": {
-    title: "Confirm your new email",
-    heading: "Confirm your new email",
-    text: [
-      "You asked to change the email on your Road to Next Rating account from {{ .Email }} to {{ .NewEmail }}.",
-    ],
-    action: { button: { label: "Confirm new email", href: HREF_MARKER } },
-    after: [{ copy: IGNORE }],
-  },
-  invite: {
-    title: "You're invited to Road to Next Rating",
-    heading: "You're invited",
-    text: ["You've been invited to create a Road to Next Rating account."],
-    action: { button: { label: "Accept invite", href: HREF_MARKER } },
-    after: [{ copy: "If you weren't expecting this, you can ignore this email." }],
-  },
+    body: "We received a request to reset your password. Follow the link below to choose a new one.",
+    button: "Reset password",
+    href: "{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password",
+    last: "If you didn't request this, you can safely ignore this email.",
+  }),
+  "magic-link": linkTemplate({
+    title: "Your log-in link",
+    heading: "Your log-in link",
+    body: "Follow the link below to sign in. This link expires shortly and can only be used once.",
+    button: "Log in",
+    href: CONFIRMATION_URL,
+  }),
+  "change-email": linkTemplate({
+    title: "Confirm your new email address",
+    heading: "Confirm your new email address",
+    body: "Follow the link below to confirm {{ .NewEmail }} as your new email address.",
+    button: "Confirm new email address",
+    href: CONFIRMATION_URL,
+    last: "If you didn't request this change, you can safely ignore this email.",
+  }),
+  invite: linkTemplate({
+    title: "You've been invited",
+    heading: "You've been invited",
+    body: "You've been invited to create an account. Follow the link below to accept.",
+    button: "Accept invitation",
+    href: CONFIRMATION_URL,
+  }),
 };
 
 function main() {

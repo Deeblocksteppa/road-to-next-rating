@@ -37,8 +37,9 @@ type LinkLine = { copy: string; link: string };
 /**
  * One reminder, both ways. The plain-text version is the body, then the
  * unsubscribe line, each link written out after its sentence, then the
- * footer's two lines. The HTML version is the same words in the shared shell:
- * the subject is the heading, and a body link becomes the button.
+ * footer's two lines. The HTML version is the same words in the shared shell,
+ * with no heading (the subject and the first sentence already say it), and a
+ * body link becomes the button.
  */
 function render(
   subject: string,
@@ -51,7 +52,6 @@ function render(
     text: [bodyText, `${unsubscribe.copy} ${unsubscribe.link}`, `${BRAND_NAME}\n${SUPPORT_EMAIL}`].join("\n\n"),
     html: renderEmailShell({
       title: subject,
-      heading: subject,
       text: [body.copy],
       action: body.button ? { button: body.button } : undefined,
       unsubscribe: { copy: unsubscribe.copy, href: unsubscribe.link },
