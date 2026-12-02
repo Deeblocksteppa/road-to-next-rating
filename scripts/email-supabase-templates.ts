@@ -15,6 +15,13 @@
  * template that is live in the dashboard today: the repo has no record of
  * those. Confirm signup is the exception. Its link is recorded
  * (audit/signup-otp-plan.md) and written out in full.
+ *
+ * A file pasted with the marker still in it sends a button that goes nowhere,
+ * so the script names every file that has one.
+ *
+ * The files hold the body only. Each email's subject is set in its own field
+ * in the dashboard and is not touched by pasting: leave them as they are
+ * ("{{ .Token }} is your Road to Next Rating code" for Confirm signup).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -83,9 +90,15 @@ function main() {
   mkdirSync(dir, { recursive: true });
   for (const [name, shell] of Object.entries(SUPABASE_TEMPLATES)) {
     const file = resolve(dir, `${name}.html`);
-    writeFileSync(file, renderEmailShell(shell));
-    console.log(file);
+    const html = renderEmailShell(shell);
+    writeFileSync(file, html);
+    console.log(
+      html.includes(HREF_MARKER)
+        ? `${file}\n  NOT READY: replace ${HREF_MARKER} with the live template's link before pasting`
+        : file
+    );
   }
+  console.log(`Wrote ${Object.keys(SUPABASE_TEMPLATES).length} files.`);
 }
 
 // Only when run directly: the preview script imports the templates.
