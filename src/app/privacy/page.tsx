@@ -62,7 +62,8 @@ export default function Privacy() {
           keeps your result on your device, and standard server logs (such as IP address, browser
           type, and pages requested) that our hosting providers keep for a limited time for
           security and troubleshooting. We don&apos;t use analytics, advertising, or tracking
-          cookies.
+          cookies. We use Vercel Web Analytics to count page visits and see which sites send
+          visitors. It uses no cookies and does not identify you.
         </p>
       </LegalSection>
 
