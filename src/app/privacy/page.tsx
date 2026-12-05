@@ -28,10 +28,7 @@ export default function Privacy() {
             We collect what the app needs to diagnose your game, build your plan, and track your
             practice.
           </li>
-          <li>
-            We don&apos;t sell your data, share it for advertising, or use ad or analytics
-            trackers.
-          </li>
+          <li>We don&apos;t sell your data or use advertising trackers.</li>
           <li>You can delete your account and its data at any time in Settings.</li>
         </LegalList>
       </LegalSection>
@@ -98,7 +95,7 @@ export default function Privacy() {
             <Lead>Supabase</Lead>: database and sign-in
           </li>
           <li>
-            <Lead>Vercel</Lead>: website hosting
+            <Lead>Vercel</Lead>: website hosting and page-visit counts
           </li>
           <li>
             <Lead>Stripe</Lead>: payments and billing emails

@@ -74,11 +74,13 @@ support@roadtonextrating.com
 
 Effective [MERGE DATE]
 
+<!-- TODO(funnel-analytics): the owner sets LEGAL_EFFECTIVE_DATE (src/lib/legal.ts) on merge day, after the parent approves the three Privacy changes on this branch: the short version ("We don't sell your data or use advertising trackers."), the Vercel Web Analytics sentence in Technical data, and the Vercel line in the provider list. The owner also decides whether this is a material change that needs notice first (Privacy, "Changes to this policy"). -->
+
 This policy explains what Road to Next Rating ("we," "us") collects, why, who helps us run the Service, and the choices you have. Questions: support@roadtonextrating.com.
 
 ## The short version
 - We collect what the app needs to diagnose your game, build your plan, and track your practice.
-- We don't sell your data, share it for advertising, or use ad or analytics trackers.
+- We don't sell your data or use advertising trackers.
 - You can delete your account and its data at any time in Settings.
 
 ## What we collect
@@ -103,7 +105,7 @@ This policy explains what Road to Next Rating ("we," "us") collects, why, who he
 ## Who we share it with
 We share data only with providers that help us run the Service, and only what each one needs:
 - **Supabase**: database and sign-in
-- **Vercel**: website hosting
+- **Vercel**: website hosting and page-visit counts
 - **Stripe**: payments and billing emails
 - **Resend**: sending emails
 - **ImprovMX**: forwarding email sent to our support address

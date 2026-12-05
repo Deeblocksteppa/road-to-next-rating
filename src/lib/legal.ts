@@ -9,6 +9,13 @@ import { fullDate } from "@/lib/date-format";
  * sessions; the rest and the re-test need a subscription) and took effect
  * that day. Change it only in the deploy that changes the pages' text.
  * Format: "YYYY-MM-DD".
+ *
+ * TODO(funnel-analytics): NOT yet re-dated for that branch's three Privacy
+ * changes (the short version, the Vercel Web Analytics sentence, the Vercel
+ * provider line). The owner sets this on merge day, after the parent
+ * approves all three, and decides whether this is a material change that
+ * needs notice first (Privacy, "Changes to this policy"). It also dates Terms
+ * and Refunds and is TERMS_VERSION, the version a sign-up records.
  */
 export const LEGAL_EFFECTIVE_DATE = "2026-11-30";
 
