@@ -60,7 +60,8 @@ export default function Privacy() {
           type, and pages requested) that our hosting providers keep for a limited time for
           security and troubleshooting. We don&apos;t use analytics, advertising, or tracking
           cookies. We use Vercel Web Analytics to count page visits and see which sites send
-          visitors. It uses no cookies and does not identify you.
+          visitors. It uses no cookies and doesn&apos;t collect your name, email or account
+          details.
         </p>
       </LegalSection>
 

@@ -93,7 +93,7 @@ This policy explains what Road to Next Rating ("we," "us") collects, why, who he
 
 **Payments.** If you buy a subscription, Stripe collects your payment details. We never see your full card number. We store your Stripe customer and subscription IDs, your plan type (monthly or yearly), its status, and your renewal date.
 
-**Technical data.** Cookies that keep you signed in, browser storage that keeps your result on your device, and standard server logs (such as IP address, browser type, and pages requested) that our hosting providers keep for a limited time for security and troubleshooting. We don't use analytics, advertising, or tracking cookies. We use Vercel Web Analytics to count page visits and see which sites send visitors. It uses no cookies and does not identify you.
+**Technical data.** Cookies that keep you signed in, browser storage that keeps your result on your device, and standard server logs (such as IP address, browser type, and pages requested) that our hosting providers keep for a limited time for security and troubleshooting. We don't use analytics, advertising, or tracking cookies. We use Vercel Web Analytics to count page visits and see which sites send visitors. It uses no cookies and doesn't collect your name, email or account details.
 
 ## How we use it
 - To run the Service: score your assessment, build your plan, record your sessions, and show your progress.
