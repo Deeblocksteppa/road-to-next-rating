@@ -50,3 +50,6 @@ audit/screens/
 
 # Rendered by scripts/email-preview.ts, made-up data.
 audit/email-previews/
+# Exported brand images (avatars, app icons and the like) stay local.
+audit/brand/
+audit/brand-icons/
