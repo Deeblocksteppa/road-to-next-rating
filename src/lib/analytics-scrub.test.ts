@@ -1,14 +1,16 @@
 /**
  * Checks for `analytics-scrub.ts`: what a page view may send to Vercel Web
  * Analytics (route templates only) and when it is dropped (a referrer that
- * is another site's full address).
+ * is another site's full address), plus the site-wide Referrer-Policy that
+ * keeps page addresses out of the request's header.
  *
  *   npx tsx src/lib/analytics-scrub.test.ts
  *
  * Exits non-zero if any check fails. No browser, no network.
  */
-import { readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import {
   ROUTE_TEMPLATES,
@@ -129,9 +131,33 @@ keeps("http://localhost:3000/"); // another origin, bare
 keeps(`${SITE}/retest/${ID}?next=/plan`); // this site's: never sent by the script
 keeps(`http://roadtonextrating.com/plan?x=1`); // this site over http
 drops(`https://www.roadtonextrating.com/login?next=/plan`); // www is not treated as this site
-keeps(`https://roadtonextrating.com:8443/plan`); // this site, another port
-keeps(`https://RoadToNextRating.com/plan?x=1`); // hostnames are case-insensitive
+keeps(`https://roadtonextrating.com:443/plan?x=1`); // the default port written out is the same host
+drops(`https://roadtonextrating.com:8443/plan`); // this hostname on another port is another site
+keeps("https://roadtonextrating.com:8443/"); // another port, bare: kept by the ordinary rule
+// The script looks for the host as written, so a spelling it wouldn't match
+// is not exempt (a browser always hands over lower case).
+drops(`https://RoadToNextRating.com/plan?x=1`);
 keeps("https://www.roadtonextrating.com/"); // www, bare: kept by the ordinary rule
+
+// A site on a port of its own (local, or a host that isn't on 443): the
+// script compares `location.host`, port included, so the exemption must too.
+const LOCAL = "http://localhost:3000";
+const LOCAL_ID = `/paywall/success?session_id=cs_test_a1b2c3`;
+check("own port: this site's referrer keeps the view", referrerLeaks(`${LOCAL}${LOCAL_ID}`, LOCAL), false);
+check("own port: another port with a path drops", referrerLeaks(`http://localhost:4000${LOCAL_ID}`, LOCAL), true);
+check("own port: no port with a path drops", referrerLeaks(`http://localhost${LOCAL_ID}`, LOCAL), true);
+check("own port: another port, bare, keeps", referrerLeaks("http://localhost:4000/", LOCAL), false);
+check("own port: a longer port is not this one", referrerLeaks(`http://localhost:30000${LOCAL_ID}`, LOCAL), true);
+// Every referrer the exemption keeps must be one the script leaves out, by
+// its own test: `referrer.includes(location.host)`.
+for (const [own, ref] of [
+  [SITE, `${SITE}/retest/${ID}?next=/plan`],
+  [SITE, "http://roadtonextrating.com/plan?x=1"],
+  [SITE, "https://roadtonextrating.com:443/plan?x=1"],
+  [LOCAL, `${LOCAL}${LOCAL_ID}`],
+] as const) {
+  check(`exempt referrer is one the script skips: ${ref}`, [referrerLeaks(ref, own), ref.includes(new URL(own).host)], [false, true]);
+}
 
 drops("https://www.google.com/search?q=pickleball");
 drops("https://example.com/some/article");
@@ -202,5 +228,73 @@ check(
   null
 );
 
-console.log(`${passed} passed, ${failed} failed`);
-if (failed) process.exit(1);
+// ── The Referer header ─────────────────────────────────────────────────
+
+// The rules above cover the request's body. Its Referer header is the
+// browser's, and only the page's referrer policy keeps a path or a query out
+// of it: `next.config.mjs` must send strict-origin on every route. These read
+// the config and the source, not a served response.
+type HeaderRule = {
+  source: string;
+  has?: unknown;
+  missing?: unknown;
+  headers: { key: string; value: string }[];
+};
+
+/** Every source file under a directory. */
+function sources(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) out.push(...sources(full));
+    else if (/\.(tsx?|mjs)$/.test(name) && !name.endsWith(".test.ts")) out.push(full);
+  }
+  return out;
+}
+
+async function referrerPolicyChecks() {
+  const configFile = join(__dirname, "..", "..", "next.config.mjs");
+  const config = (await import(pathToFileURL(configFile).href)).default;
+  const rules: HeaderRule[] = typeof config.headers === "function" ? await config.headers() : [];
+  // One rule, every path, no condition that could switch it off for a request.
+  const everyRoute = rules.find((r) => r.source === "/:path*" && !r.has && !r.missing);
+  const policy = everyRoute?.headers.find((h) => h.key.toLowerCase() === "referrer-policy")?.value;
+  check("next.config: an unconditional header rule covers every route", Boolean(everyRoute), true);
+  // strict-origin exactly. Site-wide no-referrer would also keep the path out,
+  // but it makes a form posted before the page's script loads send
+  // `Origin: null`, which Next's server actions and the auth actions can't read.
+  check("next.config: Referrer-Policy is strict-origin", policy, "strict-origin");
+  // No other rule may loosen it for some of the routes.
+  const others = rules
+    .filter((r) => r !== everyRoute)
+    .flatMap((r) => r.headers)
+    .filter((h) => h.key.toLowerCase() === "referrer-policy")
+    .map((h) => h.value);
+  check("next.config: no looser Referrer-Policy elsewhere", others.filter((v) => !["strict-origin", "no-referrer"].includes(v)), []);
+
+  // A page's own `metadata.referrer` (a meta tag) overrides the header for
+  // that page, and a `referrerPolicy` on a link, script, image or fetch
+  // overrides it for that request. Only "no-referrer" is allowed, anywhere.
+  const srcDir = join(__dirname, "..");
+  const looser: string[] = [];
+  let found = 0;
+  for (const file of sources(srcDir)) {
+    const text = readFileSync(file, "utf8");
+    for (const m of Array.from(text.matchAll(/\breferrer(?:Policy)?\s*[:=]\s*\{?\s*(["'`])([^"'`]*)\1/g))) {
+      found++;
+      if (m[2] !== "no-referrer") looser.push(`${relative(srcDir, file)}: ${m[2]}`);
+    }
+    for (const m of Array.from(text.matchAll(/name=["']referrer["'][^>]*content=["']([^"']*)["']/g))) {
+      found++;
+      if (m[1] !== "no-referrer") looser.push(`${relative(srcDir, file)}: ${m[1]}`);
+    }
+  }
+  check("src: no page or request sets a referrer policy looser than no-referrer", looser, []);
+  // `/unsubscribe` sets no-referrer; finding none means the scan has stopped seeing it.
+  check("src: the scan finds the unsubscribe page's no-referrer", found >= 1, true);
+}
+
+referrerPolicyChecks().then(() => {
+  console.log(`${passed} passed, ${failed} failed`);
+  if (failed) process.exit(1);
+});

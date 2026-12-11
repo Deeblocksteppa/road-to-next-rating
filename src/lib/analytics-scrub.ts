@@ -9,6 +9,10 @@
  *   2. A page view whose referrer is another site's full address (anything
  *      beyond its bare origin) is dropped whole, since Vercel would record
  *      that address.
+ *
+ * Both rules are about the request's body. The request's Referer header is
+ * the browser's, not this code's: `next.config.mjs` sets
+ * `Referrer-Policy: strict-origin` on every page so it carries the origin only.
  */
 
 /**
@@ -88,12 +92,10 @@ function tokenLike(label: string): boolean {
  * True when a page view should be dropped because of its referrer: it is
  * another origin's, and has anything beyond the bare origin (a path other
  * than "/", a query, a hash, an "@", or an id- or token-like host label).
- * A referrer that can't be read is treated the same. An empty referrer, or one
- * whose hostname is exactly this site's (any scheme or port), keeps the view:
- * Vercel's script skips any referrer containing this site's host (read in
- * script.debug.js v1, 2026-12-04), and an exact hostname is a strict subset
- * of that. "www." is NOT treated as this site, so a www referrer with a path
- * still drops the view in case the script compares hosts exactly.
+ * A referrer that can't be read is treated the same. An empty referrer keeps
+ * the view, and so does this site's own (see `sameSite`), which Vercel's
+ * script never sends. "www." is NOT treated as this site, and neither is this
+ * hostname on another port: with a path, either drops the view.
  */
 export function referrerLeaks(referrer: string, ownOrigin: string): boolean {
   if (!referrer) return false;
@@ -103,7 +105,7 @@ export function referrerLeaks(referrer: string, ownOrigin: string): boolean {
   } catch {
     return true;
   }
-  if (sameSite(ref.hostname, ownOrigin)) return false;
+  if (sameSite(ref, referrer, ownOrigin)) return false;
   if (referrer.includes("@")) return true;
   if (ref.username || ref.password) return true;
   if (ref.pathname !== "/" && ref.pathname !== "") return true;
@@ -113,14 +115,22 @@ export function referrerLeaks(referrer: string, ownOrigin: string): boolean {
   return false;
 }
 
-function sameSite(hostname: string, ownOrigin: string): boolean {
+/**
+ * True only for a referrer Vercel's script leaves out by itself. The script's
+ * test is `referrer.includes(location.host)` (read in script.js v1,
+ * 2026-12-10), and `host` is the hostname plus any non-default port. So the
+ * exemption needs the same host, port included (any scheme), and the host
+ * written in the referrer as the script would look for it. Anything else goes
+ * through the ordinary checks: this hostname on another port is another site.
+ */
+function sameSite(ref: URL, referrer: string, ownOrigin: string): boolean {
   let own: string;
   try {
-    own = new URL(ownOrigin).hostname;
+    own = new URL(ownOrigin).host;
   } catch {
     return false;
   }
-  return hostname !== "" && hostname.toLowerCase() === own.toLowerCase();
+  return own !== "" && ref.host === own && referrer.includes(own);
 }
 
 const KNOWN = new Set<string>(ROUTE_TEMPLATES);
