@@ -6,7 +6,7 @@ Rules: no em dashes; plain language. [BRACKETS] = KC confirms before merge. Pare
 
 # Terms of Service
 
-Effective [MERGE DATE]
+Effective December 11, 2026
 
 These terms are an agreement between you and Road to Next Rating ("we," "us," "our"), a Virginia sole proprietorship. They cover your use of roadtonextrating.com (the "Service"). By using the Service, you agree to these terms and to our Privacy Policy. If you don't agree, please don't use it.
 
@@ -72,9 +72,7 @@ support@roadtonextrating.com
 
 # Privacy Policy
 
-Effective [MERGE DATE]
-
-<!-- TODO(funnel-analytics): the owner sets LEGAL_EFFECTIVE_DATE (src/lib/legal.ts) on merge day, after the parent approves the three Privacy changes on this branch: the short version ("We don't sell your data or use advertising trackers."), the Vercel Web Analytics sentence in Technical data, and the Vercel line in the provider list. The owner also decides whether this is a material change that needs notice first (Privacy, "Changes to this policy"). -->
+Effective December 11, 2026
 
 This policy explains what Road to Next Rating ("we," "us") collects, why, who helps us run the Service, and the choices you have. Questions: support@roadtonextrating.com.
 
@@ -151,7 +149,7 @@ support@roadtonextrating.com
 
 # Refund Policy
 
-Effective [MERGE DATE]
+Effective December 11, 2026
 
 ## Yearly subscription
 If you're not happy, email us within 14 days of any yearly charge (your first payment or a renewal) and we'll refund that charge in full. When we refund a yearly charge, we also cancel the subscription, so it won't renew and paid features end.
