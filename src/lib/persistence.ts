@@ -116,12 +116,13 @@ async function saveDiagnosis(
   return id;
 }
 
-/** Save the generated roadmap as a plan, linked to its diagnosis. */
+/**
+ * Save the generated roadmap as a plan, linked to its diagnosis. The database
+ * sets the plan's status and its retest_date, `PLAN_WEEKS` from today (column
+ * defaults, `20261221120000_save_retest.sql`).
+ */
 async function savePlan(diagnosisId: string, roadmap: Roadmap): Promise<string> {
   const id = crypto.randomUUID();
-  const retest = new Date(
-    Date.now() + roadmap.weeksTarget * 7 * 24 * 60 * 60 * 1000
-  );
   await insertWithRetry("plans", {
     id,
     diagnosis_id: diagnosisId,
@@ -129,8 +130,6 @@ async function savePlan(diagnosisId: string, roadmap: Roadmap): Promise<string> 
     drill_ids: roadmap.weeklyDrills.map((d) => d.id),
     in_game_rule: roadmap.inGameRule,
     retest_metric: roadmap.retestMetric,
-    retest_date: retest.toISOString().slice(0, 10), // YYYY-MM-DD (date column)
-    status: "active",
   });
   setId(STORAGE_KEYS.plan, id);
   return id;
