@@ -8,10 +8,9 @@ import { getPlanTimeline } from "@/lib/plan-timeline";
  * it. Returns it (id and created_at), or null when closed. No plan, or a plan
  * with no retest_date, is closed.
  *
- * The /retest page redirects on this and `submitRetest` refuses on it, so an
- * early re-test can't be taken by typing the URL or calling the action. The
- * plan is the re-test's source (`plans.source_plan_id` on the plan it
- * creates).
+ * The /retest page redirects on this. The save makes its own check, in the
+ * database function `save_retest` (`retest-save.ts`), and picks the plan by
+ * the same rule: newest by created_at, then the higher id.
  */
 export async function openRetestPlan(
   supabase: SupabaseClient,
@@ -22,6 +21,7 @@ export async function openRetestPlan(
     .select("id, retest_date, created_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) throw error;
@@ -33,17 +33,17 @@ export async function openRetestPlan(
 
 /**
  * Whether the player has finished a re-test: they own a plan a re-test made
- * (`source_plan_id` set). `saveRetest` writes that plan last, so a re-test
- * counts once it is complete, never while open or half saved. Counting
- * diagnoses doesn't work: a signed-in retake on /start adds one with no
- * re-test.
+ * (`source_plan_id` set). `saveRetest` writes that plan with the result, in
+ * one transaction, so a re-test counts once it is complete, never while
+ * open. Counting diagnoses doesn't work: a signed-in retake on /start adds
+ * one with no re-test.
  *
  * Decides which state Progress shows (Day One before a re-test, history
  * after) and whether the paywall may pitch on a re-test result. Presentation
  * only, never an entitlement: the plan row is writable by the player. Settings
  * offers the subscription from the first day and no longer asks. Server only. Throws on error rather than guessing either way,
  * including on a database without migration 20261029120000 (no
- * `source_plan_id`), which `saveRetest` tolerates but this can't answer.
+ * `source_plan_id`).
  */
 export async function hasCompletedRetest(supabase: SupabaseClient, userId: string): Promise<boolean> {
   const { data, error } = await supabase
@@ -106,10 +106,9 @@ export async function latestRetestDiagnosisId(supabase: SupabaseClient, userId: 
 /**
  * Whether the account has an active subscription
  * (`profiles.subscription_status`, written only by the server). The re-test
- * needs one: `saveRetest` refuses without it and `/retest` redirects to the
- * paywall. Throws on a failed read, so the page or the action errors: a
- * guessed "no" would turn away a paying player, and a guessed "yes" in
- * `saveRetest` would save a re-test nothing else refuses.
+ * needs one: `/retest` redirects to the paywall without it, and the save makes
+ * its own check in `save_retest`. Throws on a failed read, so the page errors:
+ * a guessed "no" would turn away a paying player.
  */
 export async function hasActiveSubscription(supabase: SupabaseClient, userId: string): Promise<boolean> {
   const { data, error } = await supabase
@@ -120,9 +119,6 @@ export async function hasActiveSubscription(supabase: SupabaseClient, userId: st
   if (error) throw error;
   return data?.subscription_status === "active";
 }
-
-/** What `saveRetest` throws for a player without a subscription. */
-export const RETEST_NEEDS_SUBSCRIPTION = "The re-test is part of the Full program.";
 
 export async function isRetestOpen(supabase: SupabaseClient, userId: string): Promise<boolean> {
   return (await openRetestPlan(supabase, userId)) !== null;
