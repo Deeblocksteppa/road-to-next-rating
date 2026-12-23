@@ -83,7 +83,7 @@ Both pages are server components already; `ProgressView` has no `"use client"`. 
 **Things that can make the column lie.**
 
 - **Re-tests saved before migration `20261029120000` (run on production 2026-10-29)** have `source_plan_id` null; the migration did no backfill. Those players would read as "before first re-test": a free one loses "Unlock Progress", a paying one sees empty states over real history. Before shipping, run a read-only count on production: accounts with two or more plans and no plan with `source_plan_id`. If any are real players, backfill by hand (see Q2). Production had 30 plans in total on 2026-11-01, most of them test accounts.
-- **`plans: update own` lets a player change any column** (STATUS, Outstanding, Batch 2). A player could set or clear `source_plan_id` through the REST API. The worst case is seeing the other state's UI with their own tier's data: no paid data reaches a free player either way (§4.1). Already on the list to restrict.
+- **What a client may write on `plans`** (STATUS, Outstanding, Batch 2): open; closes with `20261221130000_plans_server_writes.sql`. No paid data reaches a free player either way (§4.1).
 - `on delete set null`: a source plan goes only with its diagnosis or the whole account; retention deletes unclaimed rows only. Not a practical risk.
 
 ---

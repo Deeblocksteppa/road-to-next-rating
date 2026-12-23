@@ -24,9 +24,9 @@
 --     Billing > Subscriptions, filtered by status and date).
 --   * subscription_status 'active' also covers Stripe's past_due and unpaid,
 --     so "active" is not quite "paying".
---   * plans.source_plan_id (how query 1 spots a re-test) can be written by a
---     player's own client (post-launch backlog item), so a forged row would
---     count as a re-test.
+--   * plans.source_plan_id (how query 1 spots a re-test) is written only by
+--     the server once 20261221130000_plans_server_writes.sql has run; rows
+--     from before that are not verified.
 
 
 -- 1. Assessments completed, per week.

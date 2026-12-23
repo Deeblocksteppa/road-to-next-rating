@@ -48,11 +48,11 @@ function isMissingColumn(err: unknown): boolean {
 /**
  * Who gets the email: an active subscription (the re-test needs one, and
  * "Your re-test is open now. Take it" would be false for anyone else),
- * re-test reminders on, the player's newest plan by
- * created_at (the plan `openRetestPlan` checks, so the email never says open
- * when the gate says closed), status active, date inside the window, not yet
- * sent. A finished re-test makes a newer plan with a future date, so a player
- * who already took it drops out on the newest-plan check.
+ * re-test reminders on, the player's newest plan by created_at, then the
+ * higher id (the plan `openRetestPlan` and `save_retest` check, so the email
+ * never says open when the gate says closed), status active, date inside the
+ * window, not yet sent. A finished re-test makes a newer plan with a future
+ * date, so a player who already took it drops out on the newest-plan check.
  *
  * `retest_date` is a date column and the gate counts UTC days, so comparing
  * date strings gives the same answer as `getPlanTimeline`.
@@ -87,7 +87,7 @@ export async function findRetestReminders(
         .select("id, user_id")
         .in("user_id", batch)
         .order("created_at", { ascending: false })
-        .order("id")
+        .order("id", { ascending: false })
     );
     for (const p of plans) {
       if (!newestByUser.has(p.user_id)) newestByUser.set(p.user_id, p.id);

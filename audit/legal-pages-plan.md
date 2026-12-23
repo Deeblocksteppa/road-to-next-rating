@@ -143,7 +143,7 @@ These are places where following the brief literally would break something.
 - **Missing secret.** Without `EMAIL_UNSUBSCRIBE_SECRET`, sends fail rather than go out with no link. So **set it in Vercel before merge, or every reminder errors.**
 - **Secret rotation** kills old links. They show the invalid page, which points to Settings.
 - **Email links can't use the request's host.** A cron request has no player-facing origin, so links use `NEXT_PUBLIC_SITE_URL`, falling back to `https://roadtonextrating.com`. Please check that variable in Vercel.
-- **`plans: update own` still allows any column** (already in Outstanding), so a player could set their own `sent_at`. It only mutes their own email.
+- **What a client may write on `plans`** (already in Outstanding): open; closes with `20261221130000_plans_server_writes.sql`.
 - **Drill reminders can still double-send on a rerun.** Vercel can deliver a cron twice. Not in this brief, and not changed here.
 - **1000-row cap.** The existing reminder queries are capped by Supabase's default page size. The re-test pass pages properly. The drill pass is unchanged and will silently miss users at scale.
 - **Postal address.** Not added: these reminders are transactional.

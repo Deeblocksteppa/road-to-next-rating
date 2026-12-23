@@ -39,11 +39,12 @@ export async function openRetestPlan(
  * one with no re-test.
  *
  * Decides which state Progress shows (Day One before a re-test, history
- * after) and whether the paywall may pitch on a re-test result. Presentation
- * only, never an entitlement: the plan row is writable by the player. Settings
- * offers the subscription from the first day and no longer asks. Server only. Throws on error rather than guessing either way,
- * including on a database without migration 20261029120000 (no
- * `source_plan_id`).
+ * after). Presentation only, never an entitlement. Only the server writes
+ * `source_plan_id` (`save_retest`): `20261221130000_plans_server_writes.sql`
+ * leaves a client no way to insert or update it. Settings offers the subscription
+ * from the first day and no longer asks. Server only. Throws on error rather
+ * than guessing either way, including on a database without migration
+ * 20261029120000 (no `source_plan_id`).
  */
 export async function hasCompletedRetest(supabase: SupabaseClient, userId: string): Promise<boolean> {
   const { data, error } = await supabase
@@ -63,11 +64,8 @@ export async function hasCompletedRetest(supabase: SupabaseClient, userId: strin
  * a plan too, but its plan has no source.
  *
  * Used to keep a retake from being read as a re-test result by a player
- * without a subscription (`loadRetestView`). Not an entitlement: a plan row
- * and its `source_plan_id` can be written by the player's own client through
- * the API, so this stops the typed URL, not a forged row. Closing that needs
- * a column only the server can write (`docs/STATUS.md`, backlog). Throws on a
- * failed read.
+ * without a subscription (`loadRetestView`), and to pick the paywall's pitch.
+ * Only the server writes `source_plan_id`, as above. Throws on a failed read.
  */
 export async function isRetestResult(
   supabase: SupabaseClient,

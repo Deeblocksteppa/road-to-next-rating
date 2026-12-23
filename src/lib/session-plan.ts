@@ -35,7 +35,15 @@ export const SESSIONS_PER_WEEK = 2;
  */
 export const DRILLS_PER_SESSION = 2;
 
-/** How long a plan runs, and so how many sessions it asks for in all. */
+/**
+ * How long a plan runs, and so how many sessions it asks for in all.
+ *
+ * The database repeats this number, in days (21): the default for a new
+ * plan's `retest_date` (`20261221120000_save_retest.sql`) and the reset of
+ * unclaimed plans (`20261221130000_plans_server_writes.sql`). A migration
+ * can't read this constant, so changing it needs a new migration too.
+ * `plan-length.test.ts` fails while the two differ.
+ */
 export const PLAN_WEEKS = 3;
 export const PLAN_SESSIONS = PLAN_WEEKS * SESSIONS_PER_WEEK;
 

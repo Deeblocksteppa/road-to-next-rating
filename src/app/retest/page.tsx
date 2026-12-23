@@ -11,8 +11,8 @@ import { createClient } from "@/lib/supabase/server";
  * when it opens.
  *
  * Open, and no subscription: the paywall, which returns to the plan. The
- * re-test is part of the subscription (PRODUCT.md); `saveRetest` makes the
- * same check where the rows are written.
+ * re-test is part of the subscription (PRODUCT.md); the database function
+ * `save_retest` makes the same check where the rows are written.
  */
 export default async function RetestPage() {
   const supabase = await createClient();
