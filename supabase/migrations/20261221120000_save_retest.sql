@@ -1,7 +1,7 @@
 -- Re-test: database defaults for a new plan, and the one function that saves a
 -- re-test.
 --
--- In this order:
+-- In one transaction, in this order:
 --
 --   1. plans.retest_date and plans.status get defaults, equal to what the app
 --      sends for a new plan: the UTC date three weeks out, and 'active'.
@@ -15,6 +15,17 @@
 -- the function. The new code needs both, so run this BEFORE merging it. It
 -- can be run again: a default is simply set again, and the function is
 -- "or replace".
+--
+-- One transaction, because Supabase lets anon and authenticated execute a new
+-- function until the revoke at the end: nobody else sees the function before
+-- the commit, and if any step fails nothing has changed.
+--
+-- Changing a default locks plans against reads and writes until the commit.
+-- The script waits at most half a second for that lock, and no statement may
+-- run longer than two seconds. Those limit one wait and one statement each,
+-- not the whole script. If it stops with "canceling statement due to lock
+-- timeout" or "statement timeout", nothing has changed: run it again (in a
+-- session that stays open, run "rollback;" first).
 --
 -- The 21 below is PLAN_WEEKS * 7 (src/lib/session-plan.ts) as it stood when
 -- this was written. A migration can't read a TypeScript constant; if that
@@ -56,6 +67,11 @@
 --   from pg_proc p
 --   join pg_namespace n on n.oid = p.pronamespace
 --   where n.nspname = 'public' and p.proname = 'save_retest';
+
+begin;
+
+set local lock_timeout = '500ms';
+set local statement_timeout = '2s';
 
 -- 1. What the database fills in when an insert leaves these two out.
 alter table public.plans
@@ -238,3 +254,5 @@ revoke all on function public.save_retest(uuid, jsonb, text, text, text[], text,
   from public, anon, authenticated;
 grant execute on function public.save_retest(uuid, jsonb, text, text, text[], text, text, integer, jsonb, text[], text, text, integer)
   to service_role;
+
+commit;
