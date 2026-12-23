@@ -18,6 +18,7 @@ import { PLAN_WEEKS } from "./session-plan";
 /** The migrations whose number of days must match `PLAN_WEEKS` today. */
 const MIGRATIONS = [
   "20261221120000_save_retest.sql",
+  "20261221130000_plans_server_writes.sql",
 ];
 
 let pass = 0;
