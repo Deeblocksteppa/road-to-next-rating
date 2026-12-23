@@ -29,12 +29,13 @@
 -- migration's column defaults or function are missing.
 --
 -- It also stops, changing nothing, if authenticated can still update plans and
--- any claimed plan has a source_plan_id (the first count below). Each of those
--- rows has to be looked at by hand: it stops until none is left, and nothing
--- here skips the check. Never delete or clear a real re-test's row to get past
--- it: if there is one, this script needs a reviewed change first. Once this
--- has run, only the server writes that column and authenticated can't update
--- plans, so running it again works however many re-tests there are.
+-- any claimed plan exists, whatever is in it (the first count below). So the
+-- first run needs a database with no claimed plan: delete every test account
+-- just before it. Nothing here skips the check. Never delete a real player's
+-- plan or account to get past it: if a real player has signed up by then, stop,
+-- and this script needs a reviewed change first. Once this has run,
+-- authenticated can't update plans, so running it again works however many
+-- claimed plans there are.
 --
 -- The locks. Changing a policy locks its table against reads and writes, so
 -- the script takes all three locks at the start and holds them until the
@@ -101,14 +102,13 @@
 --   plans_insert_rule also says source_plan_id IS NULL and
 --   retest_reminder_sent_at IS NULL.
 --
--- How many claimed plans have a source, read-only (expect 0 before the first
--- run: with any other number it stops. After that it is normally the re-tests
--- on existing accounts, and any number is fine):
+-- How many claimed plans there are, read-only (it has to be 0 before the first
+-- run, and before running it again after a rollback: with any other number the
+-- script stops. While it is in force any number is fine):
 --
---   select count(*) as claimed_plans_with_source
+--   select count(*) as claimed_plans
 --   from public.plans
---   where user_id is not null
---     and source_plan_id is not null;
+--   where user_id is not null;
 --
 -- How many plans step 1 sets, read-only (the number to expect before, then 0):
 --
@@ -129,8 +129,8 @@
 -- Rollback (restores the grants and policies this script changes, so the check
 -- reads as "Before" again; the rows set in step 1 stay as they are). It gives
 -- authenticated the update back, so after it this script stops again while any
--- claimed plan has a source_plan_id, a real re-test's included. The locks and
--- limits are the ones above:
+-- claimed plan exists, a real player's included. The locks and limits are the
+-- ones above:
 --
 --   begin;
 --   set local lock_timeout = '500ms';
@@ -177,21 +177,20 @@ begin
 end;
 $$;
 
--- While authenticated can update plans, a claimed plan with a source has to be
--- looked at by hand before this runs. Read after the locks, so no plan can
--- change between this check and the commit.
+-- While authenticated can update plans, this runs only with no claimed plan in
+-- the table. Read after the locks, so no plan can be saved or claimed between
+-- this check and the commit.
 do $$
 declare
-  v_with_source bigint;
+  v_claimed bigint;
 begin
   if has_any_column_privilege('authenticated', 'public.plans', 'UPDATE') then
     select count(*)
-      into v_with_source
+      into v_claimed
       from public.plans
-     where user_id is not null
-       and source_plan_id is not null;
-    if v_with_source > 0 then
-      raise exception 'stopped, nothing changed: % claimed plan(s) have a source_plan_id. Look at each one first', v_with_source;
+     where user_id is not null;
+    if v_claimed > 0 then
+      raise exception 'stopped, nothing changed: claimed plans found: %, and this needs 0. Read the header first', v_claimed;
     end if;
   end if;
 end;
