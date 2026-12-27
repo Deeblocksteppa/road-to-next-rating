@@ -97,8 +97,7 @@ export function Hero() {
               className="hero-in max-w-[40ch] text-pretty text-[17px] leading-[1.55] text-ink-1 md:text-[20px] md:leading-[1.5]"
               style={{ "--hero-delay": "220ms" } as React.CSSProperties}
             >
-              Stuck at 3.0–4.0? Twelve questions find the skill to work on first, with a
-              three-week plan to work on it.
+              Stuck at 3.0–4.0 in pickleball? Twelve questions find the shot to work on first.
             </p>
 
             <div

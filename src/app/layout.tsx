@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Instrument_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
-import { PageAnalytics } from "@/components/PageAnalytics";
+import { OwnDeviceNotice, PageAnalytics } from "@/components/PageAnalytics";
 
 // Display — Archivo (variable). Include the wdth axis for the expanded wordmark.
 const archivo = Archivo({
@@ -61,6 +61,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
       </head>
       <body className="font-sans antialiased">
+        <OwnDeviceNotice />
         {children}
         <PageAnalytics />
       </body>

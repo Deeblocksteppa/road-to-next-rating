@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { ownDeviceQuery } from "@/lib/analytics-scrub";
+
 /**
  * Routes that require an authenticated user. Anything under these prefixes
  * redirects to /login when there's no session. Everything else (the landing
@@ -75,7 +77,9 @@ export async function updateSession(request: NextRequest) {
   if (user && isPageLoad && (pathname === "/login" || pathname === "/signup" || pathname === "/")) {
     const url = request.nextUrl.clone();
     url.pathname = "/home";
-    url.search = "";
+    // Only `?me=1` or `?me=0` survives: it marks the owner's own browser for
+    // analytics (`ownDevice`), and the owner is usually signed in.
+    url.search = ownDeviceQuery(url.search);
     return NextResponse.redirect(url);
   }
 

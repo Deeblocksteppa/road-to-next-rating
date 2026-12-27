@@ -1,8 +1,9 @@
 /**
  * Checks for `analytics-scrub.ts`: what a page view may send to Vercel Web
  * Analytics (route templates only) and when it is dropped (a referrer that
- * is another site's full address), plus the site-wide Referrer-Policy that
- * keeps page addresses out of the request's header.
+ * is another site's full address, or the owner's own browser), plus the
+ * site-wide Referrer-Policy that keeps page addresses out of the request's
+ * header.
  *
  *   npx tsx src/lib/analytics-scrub.test.ts
  *
@@ -13,12 +14,18 @@ import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import {
+  OWN_DEVICE_KEY,
   ROUTE_TEMPLATES,
   UNKNOWN_ROUTE,
+  ownDevice,
+  ownDeviceParam,
+  ownDeviceQuery,
   referrerLeaks,
   routeTemplate,
   scrubEvent,
   scrubbedUrl,
+  viewToSend,
+  withoutOwnDeviceParam,
 } from "./analytics-scrub";
 
 let failed = 0;
@@ -227,6 +234,96 @@ check(
   scrubEvent({ type: "event", url: `${SITE}/plan` }, "", SITE),
   null
 );
+
+// ── Rule 3: the owner's own browsers ───────────────────────────────────
+
+/** A stand-in for localStorage that also counts writes. */
+function fakeStorage(initial: Record<string, string> = {}) {
+  const data = new Map(Object.entries(initial));
+  const log = { writes: 0 };
+  const store = {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void (log.writes++, data.set(k, v)),
+    removeItem: (k: string) => void (log.writes++, data.delete(k)),
+  };
+  return { open: () => store, data, log };
+}
+const blocked = () => {
+  throw new Error("SecurityError");
+};
+
+{
+  const s = fakeStorage();
+  check("no flag: counted, no notice", ownDevice("", s.open), { asked: false, counted: true });
+  check("another query: counted, no notice", ownDevice("?saved=1&x=me", s.open), { asked: false, counted: true });
+  check("an ordinary visit writes nothing", [s.log.writes, s.data.size], [0, 0]);
+
+  check("?me=1 on first load: already not counted", ownDevice("?me=1", s.open), { asked: true, counted: false });
+  check("?me=1 saves the flag", s.data.get(OWN_DEVICE_KEY), "1");
+  check("flag set: later pages not counted, no notice", ownDevice("", s.open), { asked: false, counted: false });
+  check("flag set: ?me=1 again changes nothing", ownDevice("?next=/plan&me=1", s.open), { asked: true, counted: false });
+
+  check("?me=0: counted from that view on", ownDevice("?me=0", s.open), { asked: true, counted: true });
+  check("?me=0 removes the flag", s.data.has(OWN_DEVICE_KEY), false);
+  check("after ?me=0: counted, no notice", ownDevice("", s.open), { asked: false, counted: true });
+}
+check("?me=0 with no flag: counted", ownDevice("?me=0", fakeStorage().open), { asked: true, counted: true });
+check("a flag with another value is not the flag", ownDevice("", fakeStorage({ [OWN_DEVICE_KEY]: "0" }).open).counted, true);
+
+check("storage blocked: counted", ownDevice("", blocked), { asked: false, counted: true });
+check("storage blocked, ?me=1: counted, and says so", ownDevice("?me=1", blocked), { asked: true, counted: true });
+check("storage blocked, ?me=0: counted", ownDevice("?me=0", blocked), { asked: true, counted: true });
+{
+  // Reads work, writes don't (storage full, some private modes).
+  const s = fakeStorage().open();
+  const readOnly = () => ({ ...s, setItem: blocked, removeItem: blocked });
+  check("writes blocked, ?me=1: counted, and says so", ownDevice("?me=1", readOnly), { asked: true, counted: true });
+}
+
+for (const [search, me] of [
+  ["?me=1", "1"],
+  ["?me=0", "0"],
+  ["?a=b&me=1", "1"],
+  ["", null],
+  ["?me=", null],
+  ["?me=2", null],
+  ["?me=true", null],
+  ["?ME=1", null],
+  ["?me=1%26next%3D/evil", null],
+] as const) {
+  check(`ownDeviceParam ${JSON.stringify(search)}`, ownDeviceParam(search), me);
+  // A signed-in "/" goes to /home with this and nothing else from the query.
+  check(`ownDeviceQuery ${JSON.stringify(search)}`, ownDeviceQuery(search), me ? `?me=${me}` : "");
+}
+
+// Deleting an account clears every "rtnr:" key; the flag must outlive that.
+check("the flag is outside the app's cleared prefix", OWN_DEVICE_KEY.startsWith("rtnr:"), false);
+
+// The whole decision, as `beforeSend` makes it.
+{
+  const send = (search: string, storage: Parameters<typeof ownDevice>[1], referrer = "") =>
+    viewToSend({ type: "pageview", url: `${SITE}/plan${search}` }, { search, storage, referrer, origin: SITE });
+  const sent = { type: "pageview", url: `${SITE}/plan` };
+  const s = fakeStorage();
+  check("beforeSend, flag absent: sent", send("", s.open), sent);
+  check("beforeSend, ?me=1 on first load: dropped", send("?me=1", s.open), null);
+  check("beforeSend, flag set: dropped", send("", s.open), null);
+  check("beforeSend, ?me=0: sent, with no query", send("?me=0", s.open), sent);
+  check("beforeSend, after ?me=0: sent", send("", s.open), sent);
+  check("beforeSend, storage blocked: sent", send("", blocked), sent);
+  check("beforeSend, storage blocked, ?me=1: sent, with no query", send("?me=1", blocked), sent);
+  check("beforeSend, leaking referrer still dropped", send("", s.open, "https://example.com/post/1"), null);
+  check(
+    "beforeSend, custom event still dropped",
+    viewToSend({ type: "event", url: `${SITE}/plan` }, { search: "", storage: s.open, referrer: "", origin: SITE }),
+    null
+  );
+}
+
+// `me` leaves the address bar; nothing else does.
+check("address, me only", withoutOwnDeviceParam(`${SITE}/?me=1`), `${SITE}/`);
+check("address, others and hash kept", withoutOwnDeviceParam(`${SITE}/login?a=1&me=0&b=2#x`), `${SITE}/login?a=1&b=2#x`);
+check("address, no me", withoutOwnDeviceParam(`${SITE}/plan?drill=x`), `${SITE}/plan?drill=x`);
 
 // ── The Referer header ─────────────────────────────────────────────────
 

@@ -1,9 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/react";
 
-import { routeTemplate, scrubEvent } from "@/lib/analytics-scrub";
+import { ownDevice, routeTemplate, viewToSend, withoutOwnDeviceParam } from "@/lib/analytics-scrub";
 
 /*
  * Vercel Web Analytics, page views only (no custom events, no cookies).
@@ -15,6 +16,11 @@ import { routeTemplate, scrubEvent } from "@/lib/analytics-scrub";
  * navigation doesn't change `document.referrer`, so that drop covers every
  * view until the next full page load, not just the first. The rules and their
  * tests: `src/lib/analytics-scrub.ts`.
+ *
+ * The owner's own browsers send nothing: opening any page with `?me=1` marks
+ * the browser, `?me=0` unmarks it, and the page says which (`OwnDeviceNotice`).
+ * The URL the script hands over is built from the route and has no query, so
+ * the query is read from the address bar.
  *
  * This uses the React component, not `@vercel/analytics/next`: the Next one
  * builds the route itself and can't be given one.
@@ -37,7 +43,47 @@ import { routeTemplate, scrubEvent } from "@/lib/analytics-scrub";
  */
 function beforeSend(event: BeforeSendEvent): BeforeSendEvent | null {
   // Custom events are dropped too: page views only, on purpose.
-  return scrubEvent(event, document.referrer, window.location.origin);
+  return viewToSend(event, {
+    search: window.location.search,
+    storage: () => window.localStorage,
+    referrer: document.referrer,
+    origin: window.location.origin,
+  });
+}
+
+/**
+ * One line at the top of the page after `?me=1` or `?me=0`, until the next
+ * page. In the page's flow, so it covers nothing. It also sets the flag on
+ * load, so a browser is marked even if the analytics script never runs, and
+ * then takes `me` out of the address bar: a link copied from there must not
+ * mark somebody else's browser.
+ */
+export function OwnDeviceNotice() {
+  const pathname = usePathname();
+  const [notice, setNotice] = useState<{ pathname: string; counted: boolean } | null>(null);
+
+  useEffect(() => {
+    const device = ownDevice(window.location.search, () => window.localStorage);
+    if (!device.asked) {
+      // Left the page it was shown on: gone for good, on Back too.
+      setNotice((shown) => (shown?.pathname === pathname ? shown : null));
+      return;
+    }
+    setNotice({ pathname, counted: device.counted });
+    // After this commit, not in it: the router starts following
+    // `replaceState` in an effect of its own, which runs after this one.
+    const timer = setTimeout(() => {
+      window.history.replaceState(null, "", withoutOwnDeviceParam(window.location.href));
+    });
+    return () => clearTimeout(timer);
+  }, [pathname]);
+
+  if (notice?.pathname !== pathname) return null;
+  return (
+    <p role="status" className="border-b border-line px-6 py-3 text-[16px] text-ink-2">
+      {notice.counted ? "This device is counted" : "This device is not counted"}
+    </p>
+  );
 }
 
 export function PageAnalytics() {
