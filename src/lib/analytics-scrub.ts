@@ -2,15 +2,17 @@
  * What a page view may tell Vercel Web Analytics. Pure functions, used by
  * `src/components/PageAnalytics.tsx` and tested in `analytics-scrub.test.ts`.
  *
- * Two rules:
+ * Three rules:
  *   1. Only a known route template is ever sent, as both the URL's path and
  *      the route. Anything that matches none is "/404". Never a query, a hash
  *      or a path segment the app didn't write itself.
  *   2. A page view whose referrer is another site's full address (anything
  *      beyond its bare origin) is dropped whole, since Vercel would record
  *      that address.
+ *   3. A browser the owner marked as their own (`?me=1`) sends nothing at all
+ *      (`ownDevice`, below).
  *
- * Both rules are about the request's body. The request's Referer header is
+ * The first two are about the request's body. The request's Referer header is
  * the browser's, not this code's: `next.config.mjs` sets
  * `Referrer-Policy: strict-origin` on every page so it carries the origin only.
  */
@@ -157,11 +159,87 @@ export function scrubbedUrl(url: string, ownOrigin: string): string {
   return url.startsWith("/") && !url.startsWith("//") ? path : `${parsed.origin}${path}`;
 }
 
+/**
+ * The flag that marks a browser as the owner's own. Not under the app's
+ * "rtnr:" prefix, on purpose: deleting an account clears every "rtnr:" key
+ * (`device-data.ts`), and deleting a test account must not quietly start
+ * counting this browser again.
+ */
+export const OWN_DEVICE_KEY = "analytics-own-device";
+const OWN_DEVICE_ON = "1";
+
+type FlagStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/** What an address asks for: "1" (`?me=1`), "0" (`?me=0`), or nothing. */
+export function ownDeviceParam(search: string): "0" | "1" | null {
+  const me = new URLSearchParams(search).get("me");
+  return me === "0" || me === "1" ? me : null;
+}
+
+/** The query a redirect may carry on: `?me=1` or `?me=0`, never anything else. */
+export function ownDeviceQuery(search: string): "" | "?me=0" | "?me=1" {
+  const me = ownDeviceParam(search);
+  return me ? `?me=${me}` : "";
+}
+
+/**
+ * The same address without `me`, everything else kept. Once the flag is
+ * stored the address has done its job, and a copied or shared link must not
+ * mark somebody else's browser.
+ */
+export function withoutOwnDeviceParam(href: string): string {
+  const url = new URL(href);
+  url.searchParams.delete("me");
+  return url.href;
+}
+
+/**
+ * Whether this browser's page views are counted. `?me=1` sets the flag and
+ * `?me=0` removes it before the flag is read, so the first `?me=1` view is
+ * already left out. The answer is what storage holds afterwards, not what was
+ * asked for: with storage blocked nothing can be remembered, so visits count
+ * as normal, `?me=1` included.
+ *
+ * `storage` is a function because reading `window.localStorage` can itself
+ * throw. Without `?me=` it only reads: other visitors get nothing stored.
+ */
+export function ownDevice(
+  search: string,
+  storage: () => FlagStorage
+): { asked: boolean; counted: boolean } {
+  const me = ownDeviceParam(search);
+  try {
+    if (me === "1") storage().setItem(OWN_DEVICE_KEY, OWN_DEVICE_ON);
+    if (me === "0") storage().removeItem(OWN_DEVICE_KEY);
+  } catch {
+    // Blocked or full: the read below says where that leaves this browser.
+  }
+  let counted = true;
+  try {
+    counted = storage().getItem(OWN_DEVICE_KEY) !== OWN_DEVICE_ON;
+  } catch {
+    // Blocked: counted, like any visitor.
+  }
+  return { asked: me !== null, counted };
+}
+
 type Event = { type: "pageview" | "event"; url: string };
 
 /**
- * `beforeSend` as a pure function: page views only, the URL reduced to its
- * template, and the whole view dropped when the referrer would leak.
+ * `beforeSend` as a pure function, all three rules: nothing from the owner's
+ * own browser, then `scrubEvent`.
+ */
+export function viewToSend<E extends Event>(
+  event: E,
+  page: { search: string; storage: () => FlagStorage; referrer: string; origin: string }
+): E | null {
+  if (!ownDevice(page.search, page.storage).counted) return null;
+  return scrubEvent(event, page.referrer, page.origin);
+}
+
+/**
+ * Rules 1 and 2: page views only, the URL reduced to its template, and the
+ * whole view dropped when the referrer would leak.
  */
 export function scrubEvent<E extends Event>(
   event: E,
